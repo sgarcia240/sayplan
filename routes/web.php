@@ -34,3 +34,6 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+Route::middleware('guest')->get('/login', function () {
+    return redirect('/');
+})->name('login');
