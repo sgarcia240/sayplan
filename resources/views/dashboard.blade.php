@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>SayPlan — {{ $calendar->name }}</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M16 23a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M16 19.75a3 3 0 01-3-3V8.5a3 3 0 116 0v8.25a3 3 0 01-3 3z'/%3E%3C/svg%3E">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="{{ $calendar->color ?: '#2563eb' }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,14 +27,16 @@
             <!-- BLOQUE SUPERIOR EN MÓVIL (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
             <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0"
+                         style="background-color: {{ $calendar->color ?: '#2563EB' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
                         </svg>
                     </div>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
                     <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[180px] sm:max-w-[220px]">
                         @foreach($calendars as $cal)
-                            <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>{{ $cal->name }}</option>
+                            <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>● {{ $cal->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -166,10 +168,13 @@
                 <template x-for="(cell, idx) in calendarDays" :key="idx">
                     <button type="button"
                         @click="selectDate(cell.dateStr)"
+                        :style="selectedDate === cell.dateStr
+                            ? `background-color: ${calendarColor}; color: #ffffff;`
+                            : (cell.isToday ? `background-color: ${calendarColor}15; color: ${calendarColor}; box-shadow: inset 0 0 0 1px ${calendarColor}40;` : '')"
                         :class="{
                             'opacity-35': !cell.inMonth,
-                            'bg-blue-600 text-white shadow-md shadow-blue-600/25': selectedDate === cell.dateStr,
-                            'bg-blue-50 text-blue-700 font-bold ring-1 ring-blue-200': cell.isToday && selectedDate !== cell.dateStr,
+                            'shadow-md': selectedDate === cell.dateStr,
+                            'font-bold': cell.isToday && selectedDate !== cell.dateStr,
                             'hover:bg-slate-50 text-slate-800': selectedDate !== cell.dateStr && !cell.isToday
                         }"
                         class="min-h-[54px] sm:min-h-[68px] p-1 rounded-2xl flex flex-col items-center justify-start transition relative">
@@ -178,15 +183,17 @@
 
                         <div class="w-full mt-1 space-y-0.5 overflow-hidden">
                             <template x-for="ev in cell.events.slice(0, 2)" :key="ev.id">
-                                <div :class="selectedDate === cell.dateStr ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'"
-                                    class="hidden sm:block text-[10px] font-medium truncate px-1.5 py-0.5 rounded-md text-left"
+                                <div :style="selectedDate === cell.dateStr
+                                        ? 'background-color: rgba(255,255,255,0.25); color: #ffffff;'
+                                        : `background-color: ${calendarColor}20; color: ${calendarColor};`"
+                                    class="hidden sm:block text-[10px] font-semibold truncate px-1.5 py-0.5 rounded-md text-left"
                                     x-text="ev.title">
                                 </div>
                             </template>
 
                             <div class="flex sm:hidden items-center justify-center gap-0.5 mt-1" x-show="cell.events.length > 0">
                                 <template x-for="ev in cell.events.slice(0, 3)" :key="ev.id">
-                                    <span :class="selectedDate === cell.dateStr ? 'bg-white' : 'bg-blue-600'"
+                                    <span :style="selectedDate === cell.dateStr ? 'background-color: #ffffff;' : `background-color: ${calendarColor};`"
                                         class="w-1.5 h-1.5 rounded-full"></span>
                                 </template>
                             </div>
@@ -208,7 +215,7 @@
             <template x-if="filteredEvents.length === 0">
                 <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-10 px-4 text-slate-400">
                     <p class="text-sm font-medium text-slate-500">Sin planes para esta fecha</p>
-                    <p class="text-xs mt-1">Pulsa el micrófono azul de abajo y dicta un plan</p>
+                    <p class="text-xs mt-1">Pulsa el micrófono de abajo y dicta un plan</p>
                 </div>
             </template>
 
@@ -217,7 +224,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry)"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider" :style="`color: ${calendarColor}`" x-text="formatDate(entry)"></span>
                                 <span x-show="entry.is_all_day" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Todo el día</span>
                             </div>
                             <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
@@ -277,7 +284,7 @@
                 </ul>
 
                 <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
-                    <span class="text-blue-600 font-medium">+ Añadir foto / PDF / comentar</span>
+                    <span class="font-medium" :style="`color: ${calendarColor}`">+ Añadir foto / PDF / comentar</span>
                     <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
                 </div>
             </div>
@@ -292,7 +299,8 @@
         </div>
 
         <button type="button" @click="toggleRecording()" :disabled="processing"
-            :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-600/30'"
+            :style="!recording ? `background-color: ${calendarColor};` : ''"
+            :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'hover:opacity-95 shadow-xl'"
             class="pointer-events-auto w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
             <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
@@ -424,8 +432,8 @@
 
             <div class="space-y-3 text-sm text-slate-700">
                 <div class="bg-blue-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-blue-900">1. Habla natural con el micrófono azul</h4>
-                    <p class="text-xs text-slate-600">Toca el botón azul para empezar a hablar y vuelve a tocarlo al terminar:</p>
+                    <h4 class="font-bold text-blue-900">1. Habla natural con el micrófono</h4>
+                    <p class="text-xs text-slate-600">Toca el botón inferior para empezar a hablar y vuelve a tocarlo al terminar:</p>
                     <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
                         <li><strong>Con fecha y hora:</strong> <em>"Reunión mañana a las 17:30"</em> → Crea el evento con esa hora exacta.</li>
                         <li><strong>Solo fecha (sin hora):</strong> <em>"ITV del coche el jueves"</em> → Se guarda como evento de todo el día sin inventar hora.</li>
@@ -589,6 +597,7 @@
                 events: @json($events),
                 notes: @json($notes),
                 calendarId: {{ $calendar->id }},
+                calendarColor: @json($calendar->color ?: '#2563EB'),
                 currentYear: now.getFullYear(),
                 currentMonth: now.getMonth(),
                 selectedDate: null,
