@@ -6,6 +6,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use App\Mail\BrevoTransport;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 
 
 class AppServiceProvider extends ServiceProvider
