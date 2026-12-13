@@ -25,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if ($this->app->environment('production')) {
+    app()->setLocale('es');    
+    
+    if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
         Mail::extend('brevo', function (array $config = []) {
