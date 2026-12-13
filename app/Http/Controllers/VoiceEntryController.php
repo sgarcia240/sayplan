@@ -9,6 +9,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class VoiceEntryController extends Controller
 {
@@ -50,7 +52,7 @@ class VoiceEntryController extends Controller
                 'type' => $data['type'] ?? 'note',
                 'title' => $data['title'] ?? 'Nota de voz',
                 'content' => $data['content'] ?? null,
-                'raw_transcription' => $data['raw_transcription'],
+                'raw_transcription' => $data['raw_transcription'] ?? '',
                 'source' => 'voice',
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
@@ -68,11 +70,18 @@ class VoiceEntryController extends Controller
                 }
             }
 
-            return $entry->load(['items', 'author']);
+            return $entry->load(['items', 'author', 'media', 'comments']);
         });
 
-        // Sincronizar automáticamente con Google Calendar si el usuario conectó su cuenta
-        $googleSync->pushEntryToConnectedMembers($entry);
+        // Sincronizar con Google Calendar sin romper la respuesta si Google falla
+        try {
+            $googleSync->pushEntryToConnectedMembers($entry);
+        } catch (Throwable $e) {
+            Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
+                'entry_id' => $entry->id,
+                'calendar_id' => $calendar->id,
+            ]);
+        }
 
         return response()->json([
             'message' => 'Entrada creada por voz',

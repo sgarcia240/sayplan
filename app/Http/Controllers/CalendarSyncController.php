@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Calendar;
-use App\Models\Entry;
-use Illuminate\Http\Response;
 use App\Models\CalendarConnection;
 use App\Services\GoogleCalendarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class CalendarSyncController extends Controller
 {
@@ -74,46 +73,52 @@ class CalendarSyncController extends Controller
             $text
         );
     }
+
     public function redirectToGoogle(Request $request, Calendar $calendar, GoogleCalendarService $googleService): RedirectResponse
-{
-    abort_unless($calendar->members()->where('user_id', $request->user()->id)->exists(), 403);
+    {
+        abort_unless($calendar->members()->where('user_id', $request->user()->id)->exists(), 403);
 
-    session(['google_sync_calendar_id' => $calendar->id]);
+        session(['google_sync_calendar_id' => $calendar->id]);
 
-    return redirect()->away($googleService->getClient()->createAuthUrl());
-}
-
-public function handleGoogleCallback(Request $request, GoogleCalendarService $googleService): RedirectResponse
-{
-    $calendarId = session()->pull('google_sync_calendar_id');
-    if (! $calendarId || ! $request->has('code')) {
-        return redirect()->route('dashboard')->withErrors(['google' => 'No se pudo completar la conexión con Google.']);
+        return redirect()->away($googleService->getClient()->createAuthUrl());
     }
 
-    $client = $googleService->getClient();
-    $token = $client->fetchAccessTokenWithAuthCode($request->code);
+    public function handleGoogleCallback(Request $request, GoogleCalendarService $googleService): RedirectResponse
+    {
+        $calendarId = session()->pull('google_sync_calendar_id');
+        if (! $calendarId || ! $request->has('code')) {
+            return redirect()->route('dashboard')->withErrors(['google' => 'No se pudo completar la conexión con Google.']);
+        }
 
-    if (isset($token['error'])) {
-        return redirect()->route('dashboard')->withErrors(['google' => 'Error de autorización con Google.']);
-    }
+        $client = $googleService->getClient();
+        $token = $client->fetchAccessTokenWithAuthCode($request->code);
 
-    CalendarConnection::updateOrCreate(
-        [
+        if (isset($token['error'])) {
+            return redirect()->route('dashboard')->withErrors(['google' => 'Error de autorización con Google.']);
+        }
+
+        $connection = CalendarConnection::firstOrNew([
             'user_id' => $request->user()->id,
             'calendar_id' => $calendarId,
             'provider' => 'google',
-        ],
-        [
-            'external_calendar_id' => 'primary',
-            'access_token' => $token['access_token'],
-            'refresh_token' => $token['refresh_token'] ?? null,
-            'expires_at' => now()->addSeconds($token['expires_in'] ?? 3500),
-        ]
-    );
+        ]);
 
-    return redirect()->route('dashboard', ['calendar_id' => $calendarId]);
-}
-public function disconnectGoogle(Request $request, Calendar $calendar): RedirectResponse
+        $connection->external_calendar_id = 'primary';
+        $connection->access_token = $token['access_token'];
+
+        if (! empty($token['refresh_token'])) {
+            $connection->refresh_token = $token['refresh_token'];
+        }
+
+        $connection->expires_at = now()->addSeconds($token['expires_in'] ?? 3500);
+        $connection->save();
+
+        return redirect()
+            ->route('dashboard', ['calendar_id' => $calendarId])
+            ->with('status', 'Calendario de Google conectado correctamente.');
+    }
+
+    public function disconnectGoogle(Request $request, Calendar $calendar): RedirectResponse
     {
         abort_unless($calendar->members()->where('user_id', $request->user()->id)->exists(), 403);
 
