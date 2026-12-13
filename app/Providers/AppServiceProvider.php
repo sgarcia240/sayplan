@@ -5,6 +5,8 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use App\Mail\BrevoTransport;
+use Illuminate\Support\Facades\Mail;
+
 
 class AppServiceProvider extends ServiceProvider
 {
