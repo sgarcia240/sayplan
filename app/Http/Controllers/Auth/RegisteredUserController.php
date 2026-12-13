@@ -34,6 +34,14 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'access_code' => ['required','string',
+        function ($attribute, $value, $fail) {
+        $expected = config('app.registration_code');
+        if ($expected && trim($value) !== $expected) {
+            $fail('El código de invitación no es válido. Solicita acceso al administrador.');
+        }
+    },
+],
         ]);
 
         $user = User::create([

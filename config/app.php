@@ -77,6 +77,7 @@ return [
     | set to any locale for which you plan to have translation strings.
     |
     */
+    'registration_code' => env('APP_REGISTRATION_CODE', 'TREVEX2026'),
 
     'locale' => env('APP_LOCALE', 'en'),
 

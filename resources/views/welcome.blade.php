@@ -12,9 +12,10 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
         h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased" x-data="{ mode: '{{ $errors->has('name') || $errors->has('password_confirmation') ? 'register' : 'login' }}' }">
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased" x-data="{ mode: '{{ $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}' }">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
         
@@ -40,7 +41,7 @@
                 <div class="space-y-4">
                     <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-200">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Organización compartida sin fricción
+                        Acceso privado por invitación
                     </span>
                     <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12]">
                         Dilo en voz alta. <br>
@@ -94,7 +95,7 @@
                 <!-- Cabecera del formulario -->
                 <div class="space-y-2">
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900" x-text="mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu espacio en SayPlan'"></h2>
-                    <p class="text-sm text-slate-500" x-text="mode === 'login' ? 'Accede a tus calendarios compartidos y notas de voz.' : 'Empieza gratis en segundos. Sin tarjetas ni configuraciones.'"></p>
+                    <p class="text-sm text-slate-500" x-text="mode === 'login' ? 'Accede a tus calendarios compartidos y notas de voz.' : 'Necesitas un código de acceso para registrar una cuenta nueva.'"></p>
                 </div>
 
                 <!-- Selector de pestañas Login / Registro -->
@@ -158,9 +159,16 @@
                     </button>
                 </form>
 
-                <!-- FORMULARIO DE REGISTRO -->
+                <!-- FORMULARIO DE REGISTRO CON CÓDIGO DE ACCESO -->
                 <form x-show="mode === 'register'" x-cloak method="POST" action="{{ route('register') }}" class="space-y-4">
                     @csrf
+
+                    <div>
+                        <label for="reg_access_code" class="block text-sm font-medium text-slate-700 mb-1.5">Código de invitación a SayPlan</label>
+                        <input id="reg_access_code" type="text" name="access_code" value="{{ old('access_code') }}" required
+                            placeholder="Introduce el código privado"
+                            class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-amber-50/40 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                    </div>
 
                     <div>
                         <label for="reg_name" class="block text-sm font-medium text-slate-700 mb-1.5">Tu nombre</label>
@@ -192,7 +200,7 @@
 
                     <button type="submit"
                         class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-lg shadow-blue-600/25 transition">
-                        Crear mi cuenta gratis
+                        Crear mi cuenta
                     </button>
                 </form>
 
