@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>SayPlan — {{ $calendar->name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
+
+    <!-- CABECERA -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                </svg>
+            </div>
+            <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-lg text-slate-900 bg-transparent focus:outline-none">
+                @foreach($calendars as $cal)
+                    <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>{{ $cal->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button" @click="showInvite = true" class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-full transition">
+                + Invitar ({{ $calendar->invite_code }})
+            </button>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" title="Cerrar sesión" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <!-- SELECTOR DE PESTAÑAS -->
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2">
+        <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl text-sm font-medium">
+            <button type="button" @click="tab = 'events'"
+                :class="tab === 'events' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600'"
+                class="py-2 rounded-lg transition">
+                Agenda (<span x-text="events.length"></span>)
+            </button>
+            <button type="button" @click="tab = 'notes'"
+                :class="tab === 'notes' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600'"
+                class="py-2 rounded-lg transition">
+                Notas y Listas (<span x-text="notes.length"></span>)
+            </button>
+        </div>
+    </div>
+
+    <!-- PESTAÑA 1: AGENDA CON CALENDARIO MENSUAL -->
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-2" x-show="tab === 'events'">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display font-bold text-base sm:text-lg capitalize text-slate-900" x-text="monthLabel"></h2>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="goToday()"
+                        class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                        Hoy
+                    </button>
+                    <button type="button" @click="prevMonth()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                        </svg>
+                    </button>
+                    <button type="button" @click="nextMonth()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1">
+                <template x-for="(cell, idx) in calendarDays" :key="idx">
+                    <button type="button"
+                        @click="selectDate(cell.dateStr)"
+                        :class="{
+                            'opacity-35': !cell.inMonth,
+                            'bg-blue-600 text-white shadow-md shadow-blue-600/25': selectedDate === cell.dateStr,
+                            'bg-blue-50 text-blue-700 font-bold ring-1 ring-blue-200': cell.isToday && selectedDate !== cell.dateStr,
+                            'hover:bg-slate-50 text-slate-800': selectedDate !== cell.dateStr && !cell.isToday
+                        }"
+                        class="min-h-[54px] sm:min-h-[68px] p-1 rounded-2xl flex flex-col items-center justify-start transition relative">
+
+                        <span class="text-xs font-semibold mt-0.5" x-text="cell.day"></span>
+
+                        <div class="w-full mt-1 space-y-0.5 overflow-hidden">
+                            <template x-for="ev in cell.events.slice(0, 2)" :key="ev.id">
+                                <div :class="selectedDate === cell.dateStr ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'"
+                                    class="hidden sm:block text-[10px] font-medium truncate px-1.5 py-0.5 rounded-md text-left"
+                                    x-text="ev.title">
+                                </div>
+                            </template>
+
+                            <div class="flex sm:hidden items-center justify-center gap-0.5 mt-1" x-show="cell.events.length > 0">
+                                <template x-for="ev in cell.events.slice(0, 3)" :key="ev.id">
+                                    <span :class="selectedDate === cell.dateStr ? 'bg-white' : 'bg-blue-600'"
+                                        class="w-1.5 h-1.5 rounded-full"></span>
+                                </template>
+                            </div>
+                        </div>
+                    </button>
+                </template>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between px-1">
+            <h3 class="font-display font-bold text-sm text-slate-700 capitalize" x-text="selectedDateLabel"></h3>
+            <button type="button" x-show="selectedDate" @click="selectedDate = null"
+                class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                Ver todo el mes
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <template x-if="filteredEvents.length === 0">
+                <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-10 px-4 text-slate-400">
+                    <p class="text-sm font-medium text-slate-500">Sin planes para esta fecha</p>
+                    <p class="text-xs mt-1">Pulsa el micrófono y di: "Cena el viernes a las 21:00"</p>
+                </div>
+            </template>
+
+            <template x-for="entry in filteredEvents" :key="entry.id">
+                <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 active:scale-[0.99] transition cursor-pointer">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry.starts_at)"></span>
+                            <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
+                            <p class="text-xs text-slate-500 mt-1" x-show="entry.location" x-text="'📍 ' + entry.location"></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                            <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
+                            <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
+    <main class="max-w-3xl mx-auto px-4 space-y-3 mt-2" x-show="tab === 'notes'" x-cloak>
+        <template x-if="notes.length === 0">
+            <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-12 px-4 text-slate-400">
+                <p class="text-sm font-medium text-slate-500">Sin notas ni listas todavía</p>
+                <p class="text-xs mt-1">Pulsa el micrófono y di: "Comprar leche, huevos y pan"</p>
+            </div>
+        </template>
+
+        <template x-for="entry in notes" :key="entry.id">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                <div @click="openEntry(entry)" class="flex items-center justify-between cursor-pointer">
+                    <h3 class="font-bold text-base text-slate-900" x-text="entry.title"></h3>
+                    <span class="text-xs text-slate-400" x-text="entry.author?.name || ''"></span>
+                </div>
+
+                <p x-show="entry.content" class="text-sm text-slate-600 mt-1" x-text="entry.content"></p>
+
+                <ul x-show="entry.items && entry.items.length" class="mt-3 space-y-2 border-t border-slate-100 pt-2">
+                    <template x-for="item in entry.items" :key="item.id">
+                        <li @click="toggleItem(item)" class="flex items-center gap-2.5 text-sm cursor-pointer">
+                            <input type="checkbox" :checked="item.is_done" class="w-4 h-4 rounded text-blue-600 pointer-events-none">
+                            <span :class="item.is_done ? 'line-through text-slate-400' : 'text-slate-800'" x-text="item.text"></span>
+                        </li>
+                    </template>
+                </ul>
+
+                <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
+                    <span>Ver fotos / comentarios</span>
+                    <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
+                </div>
+            </div>
+        </template>
+    </main>
+
+    <!-- BOTÓN FLOTANTE DE VOZ (FAB) -->
+    <div class="fixed bottom-6 inset-x-0 flex flex-col items-center z-30 pointer-events-none">
+        <div x-show="recording || processing" x-cloak class="mb-3 px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg">
+            <span x-show="recording">🎙️ Escuchando... Toca para terminar</span>
+            <span x-show="processing">✨ Procesando nota con IA...</span>
+        </div>
+
+        <button type="button" @click="toggleRecording()" :disabled="processing"
+            :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-600/30'"
+            class="pointer-events-auto w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
+            <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+            </svg>
+            <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
+        </button>
+    </div>
+
+    <!-- CAJÓN INFERIOR DE DETALLE, FOTOS Y CHAT -->
+    <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
+        <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
+            <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+                <div>
+                    <h2 class="font-bold text-lg text-slate-900" x-text="activeEntry.title"></h2>
+                    <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
+                    <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
+                       :href="googleCalendarUrl(activeEntry)"
+                       target="_blank"
+                       class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                        📅 Guardar en Google Calendar
+                    </a>
+                </div>
+                <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="overflow-y-auto flex-1 py-4 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos</span>
+                        <label class="text-xs font-semibold text-blue-600 cursor-pointer">
+                            + Subir foto
+                            <input type="file" class="hidden" accept="image/*,.pdf" @change="uploadAttachment($event)">
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <template x-for="media in (activeEntry.media || [])" :key="media.id">
+                            <a :href="media.original_url" target="_blank" class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                                <img :src="media.original_url" class="w-full h-full object-cover" alt="Adjunto">
+                            </a>
+                        </template>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios</span>
+                    <div class="space-y-2">
+                        <template x-for="comment in (activeEntry.comments || [])" :key="comment.id">
+                            <div class="bg-slate-50 rounded-xl p-2.5 text-sm">
+                                <span class="font-semibold text-xs text-slate-700" x-text="comment.author?.name || 'Miembro'"></span>
+                                <p class="text-slate-800 mt-0.5" x-text="comment.body"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2">
+                <input type="text" x-model="newComment" placeholder="Escribe un comentario..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm focus:outline-none">
+                <button type="submit" class="bg-blue-600 text-white rounded-full px-4 py-2 text-sm font-semibold">Enviar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE INVITACIÓN, UNIRSE, CREAR Y SINCRONIZAR -->
+    <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg text-slate-900">Calendarios y miembros</h3>
+                <button type="button" @click="showInvite = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+            <a href="{{ route('calendars.google.connect', $calendar) }}"
+            class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs py-2.5 px-4 rounded-xl transition shadow-xs">
+                <span>🔗 Conectar mi cuenta de Google Calendar</span>
+            </a>
+            <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-4 space-y-2">
+                <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Invitar a "{{ $calendar->name }}"</p>
+                <p class="text-xs text-slate-600">Comparte este código para que otras personas añadan y vean planes aquí:</p>
+                <div class="flex items-center justify-between bg-white border border-blue-200 rounded-xl px-4 py-2.5">
+                    <span class="font-mono font-bold text-lg tracking-widest text-slate-900">{{ $calendar->invite_code }}</span>
+                    <button type="button"
+                        @click="navigator.clipboard.writeText('{{ $calendar->invite_code }}'); alert('Código {{ $calendar->invite_code }} copiado')"
+                        class="text-xs font-semibold bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition">
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('calendars.join') }}" class="space-y-2 border-t border-slate-100 pt-4">
+                @csrf
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Unirse con un código</label>
+                <div class="flex gap-2">
+                    <input type="text" name="invite_code" maxlength="8" required placeholder="Ej. A8K9P2LM"
+                        class="flex-1 uppercase font-mono px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 outline-none">
+                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                        Unirme
+                    </button>
+                </div>
+            </form>
+
+            <form method="POST" action="{{ route('calendars.store') }}" class="space-y-2 border-t border-slate-100 pt-4">
+                @csrf
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Crear nuevo calendario</label>
+                <div class="flex gap-2">
+                    <input type="color" name="color" value="#10B981" class="w-11 h-10 p-1 rounded-xl border border-slate-200 cursor-pointer">
+                    <input type="text" name="name" required placeholder="Nombre (ej. Familia, Viaje...)"
+                        class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-blue-600 outline-none">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
+                        Crear
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-2 border-t border-slate-100 pt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Sincronizar con tu móvil (iCal / Google)</label>
+                <p class="text-xs text-slate-500">Pega este enlace en "Suscribirse a calendario" en iPhone o "Desde URL" en Google Calendar:</p>
+                <div class="flex gap-2">
+                    <input type="text" readonly value="{{ route('calendars.ical', $calendar->ical_token) }}"
+                        class="flex-1 bg-slate-50 text-xs text-slate-600 px-3 py-2 rounded-xl border border-slate-200 select-all">
+                    <button type="button"
+                        @click="navigator.clipboard.writeText('{{ route('calendars.ical', $calendar->ical_token) }}'); alert('Enlace iCal copiado')"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                        Copiar URL
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sayPlanApp() {
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            return {
+                tab: 'events',
+                events: @json($events),
+                notes: @json($notes),
+                recording: false,
+                processing: false,
+                mediaRecorder: null,
+                audioChunks: [],
+                activeEntry: null,
+                newComment: '',
+                showInvite: false,
+                viewYear: now.getFullYear(),
+                viewMonth: now.getMonth(),
+                selectedDate: todayStr,
+
+                get monthLabel() {
+                    return new Date(this.viewYear, this.viewMonth, 1).toLocaleDateString('es-ES', {
+                        month: 'long',
+                        year: 'numeric'
+                    });
+                },
+
+                get selectedDateLabel() {
+                    if (!this.selectedDate) {
+                        return `Todos los planes de ${this.monthLabel}`;
+                    }
+                    const [y, m, d] = this.selectedDate.split('-').map(Number);
+                    return new Date(y, m - 1, d).toLocaleDateString('es-ES', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long'
+                    });
+                },
+
+                get calendarDays() {
+                    const firstDay = new Date(this.viewYear, this.viewMonth, 1);
+                    const lastDay = new Date(this.viewYear, this.viewMonth + 1, 0);
+                    const startOffset = (firstDay.getDay() + 6) % 7;
+                    const totalDays = lastDay.getDate();
+                    const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
+
+                    const days = [];
+                    for (let i = 0; i < totalCells; i++) {
+                        const d = new Date(this.viewYear, this.viewMonth, 1 - startOffset + i);
+                        const dateStr = this.toDateKey(d);
+                        days.push({
+                            day: d.getDate(),
+                            dateStr: dateStr,
+                            inMonth: d.getMonth() === this.viewMonth,
+                            isToday: dateStr === todayStr,
+                            events: this.events.filter(ev => ev.starts_at && this.toDateKey(new Date(ev.starts_at)) === dateStr)
+                        });
+                    }
+                    return days;
+                },
+
+                get filteredEvents() {
+                    if (this.selectedDate) {
+                        return this.events.filter(ev => ev.starts_at && this.toDateKey(new Date(ev.starts_at)) === this.selectedDate);
+                    }
+                    return this.events.filter(ev => {
+                        if (!ev.starts_at) return false;
+                        const d = new Date(ev.starts_at);
+                        return d.getFullYear() === this.viewYear && d.getMonth() === this.viewMonth;
+                    });
+                },
+
+                toDateKey(dateObj) {
+                    return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+                },
+
+                selectDate(dateStr) {
+                    this.selectedDate = (this.selectedDate === dateStr) ? null : dateStr;
+                    const [y, m] = dateStr.split('-').map(Number);
+                    this.viewYear = y;
+                    this.viewMonth = m - 1;
+                },
+
+                prevMonth() {
+                    if (this.viewMonth === 0) {
+                        this.viewMonth = 11;
+                        this.viewYear--;
+                    } else {
+                        this.viewMonth--;
+                    }
+                    this.selectedDate = null;
+                },
+
+                nextMonth() {
+                    if (this.viewMonth === 11) {
+                        this.viewMonth = 0;
+                        this.viewYear++;
+                    } else {
+                        this.viewMonth++;
+                    }
+                    this.selectedDate = null;
+                },
+
+                goToday() {
+                    const t = new Date();
+                    this.viewYear = t.getFullYear();
+                    this.viewMonth = t.getMonth();
+                    this.selectedDate = this.toDateKey(t);
+                },
+
+                async toggleRecording() {
+                    if (!this.recording) {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        this.mediaRecorder = new MediaRecorder(stream);
+                        this.audioChunks = [];
+                        this.mediaRecorder.ondataavailable = e => this.audioChunks.push(e.data);
+                        this.mediaRecorder.onstop = () => this.sendAudio();
+                        this.mediaRecorder.start();
+                        this.recording = true;
+                    } else {
+                        this.mediaRecorder.stop();
+                        this.mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                        this.recording = false;
+                    }
+                },
+
+                async sendAudio() {
+                    this.processing = true;
+                    const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                    const formData = new FormData();
+                    formData.append('audio', blob, 'nota.webm');
+                    formData.append('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+                    try {
+                        const res = await fetch('{{ route("calendars.voice-entries.store", $calendar) }}', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            },
+                            body: formData
+                        });
+                        const data = await res.json();
+
+                        if (!res.ok) {
+                            alert('Error del servidor: ' + (data.message || JSON.stringify(data)));
+                            return;
+                        }
+
+                        if (data.entry.type === 'event') {
+                            this.events.unshift(data.entry);
+                            this.tab = 'events';
+                            if (data.entry.starts_at) {
+                                const evDate = new Date(data.entry.starts_at);
+                                this.viewYear = evDate.getFullYear();
+                                this.viewMonth = evDate.getMonth();
+                                this.selectedDate = this.toDateKey(evDate);
+                            }
+                        } else {
+                            this.notes.unshift(data.entry);
+                            this.tab = 'notes';
+                        }
+                    } catch (e) {
+                        alert('Error de red o JSON: ' + e.message);
+                    } finally {
+                        this.processing = false;
+                    }
+                },
+
+                async toggleItem(item) {
+                    const res = await fetch(`/entry-items/${item.id}/toggle`, {
+                        method: 'PATCH',
+                        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+                    });
+                    const data = await res.json();
+                    item.is_done = data.is_done;
+                },
+
+                openEntry(entry) {
+                    this.activeEntry = entry;
+                },
+
+                googleCalendarUrl(entry) {
+                    if (!entry || !entry.starts_at) return '#';
+                    const start = new Date(entry.starts_at);
+                    const end = entry.ends_at ? new Date(entry.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
+                    const fmt = d => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+                    const params = new URLSearchParams({
+                        action: 'TEMPLATE',
+                        text: entry.title,
+                        dates: `${fmt(start)}/${fmt(end)}`,
+                        details: entry.content || entry.raw_transcription || 'Creado con SayPlan',
+                        location: entry.location || ''
+                    });
+                    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+                },
+
+                async uploadAttachment(event) {
+                    const file = event.target.files[0];
+                    if (!file || !this.activeEntry) return;
+                    const formData = new FormData();
+                    formData.append('file', file);
+
+                    const res = await fetch(`/entries/${this.activeEntry.id}/attachments`, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                        body: formData
+                    });
+                    const media = await res.json();
+                    this.activeEntry.media = this.activeEntry.media || [];
+                    this.activeEntry.media.push(media);
+                },
+
+                async sendComment() {
+                    if (!this.newComment.trim()) return;
+                    const res = await fetch(`/entries/${this.activeEntry.id}/comments`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify({ body: this.newComment })
+                    });
+                    const comment = await res.json();
+                    this.activeEntry.comments = this.activeEntry.comments || [];
+                    this.activeEntry.comments.push(comment);
+                    this.newComment = '';
+                },
+
+                formatDate(dateStr) {
+                    if (!dateStr) return 'Sin fecha';
+                    return new Date(dateStr).toLocaleString('es-ES', {
+                        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>

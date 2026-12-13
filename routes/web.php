@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\VoiceEntryController;
+  use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\CalendarSyncController;
+
+Route::get('/ical/{token}/calendar.ics', [CalendarSyncController::class, 'feed'])->name('calendars.ical');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : view('welcome');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/calendars/{calendar}/voice-entries', [VoiceEntryController::class, 'store'])->name('calendars.voice-entries.store');
+    Route::patch('/entry-items/{item}/toggle', [DashboardController::class, 'toggleItem'])->name('items.toggle');
+    Route::post('/entries/{entry}/attachments', [DashboardController::class, 'storeAttachment'])->name('entries.attachments.store');
+    Route::post('/entries/{entry}/comments', [DashboardController::class, 'storeComment'])->name('entries.comments.store');
+    Route::post('/calendars', [CalendarController::class, 'store'])->name('calendars.store');
+    Route::post('/calendars/join', [CalendarController::class, 'join'])->name('calendars.join');
+    Route::get('/calendars/{calendar}/google/connect', [CalendarSyncController::class, 'redirectToGoogle'])->name('calendars.google.connect');
+Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
+    });
+
+require __DIR__.'/auth.php';

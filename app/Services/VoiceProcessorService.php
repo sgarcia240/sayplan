@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class VoiceProcessorService
+{
+    public function processAudio(UploadedFile $audioFile, string $timezone = 'Europe/Madrid'): array
+    {
+        $apiKey = config('services.gemini.key');
+        $now = now($timezone)->format('Y-m-d H:i:s (l)');
+
+        $audioBase64 = base64_encode(file_get_contents($audioFile->getRealPath()));
+        $mimeType = $audioFile->getMimeType() ?: 'audio/webm';
+
+        $prompt = "Eres el asistente inteligente de SayPlan. Fecha y hora actual del usuario: {$now} ({$timezone}).
+Escucha el audio adjunto, transcríbelo literalmente y extrae la acción correspondiente.
+Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
+{
+  \"raw_transcription\": \"Transcripción literal exacta de lo que dice el usuario\",
+  \"type\": \"event\" | \"task\" | \"note\",
+  \"title\": \"Título corto y claro\",
+  \"content\": \"Detalles adicionales o null\",
+  \"starts_at\": \"YYYY-MM-DD HH:MM:SS o null (solo si es event)\",
+  \"ends_at\": \"YYYY-MM-DD HH:MM:SS o null\",
+  \"is_all_day\": true | false,
+  \"location\": \"Lugar mencionado o null\",
+  \"items\": [\"item 1\", \"item 2\"]
+}
+Reglas:
+- Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes a las 9'), type es 'event'.
+- Si menciona cosas por hacer o comprar sin fecha concreta ('comprar leche y huevos'), type es 'task' y rellena 'items'.
+- Si es una idea o dato suelto sin acción ni fecha, type es 'note' y 'items' es [].";
+
+        $payload = [
+            'contents' => [
+                [
+                    'parts' => [
+                        ['text' => $prompt],
+                        [
+                            'inline_data' => [
+                                'mime_type' => $mimeType,
+                                'data' => $audioBase64,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'generationConfig' => [
+                'temperature' => 0.1,
+                'responseMimeType' => 'application/json',
+            ],
+        ];
+
+        // Modelos en orden de prioridad: si el primero tiene error 503 (alta demanda), prueba el siguiente
+        $models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
+        $lastError = '';
+
+        foreach ($models as $model) {
+            $response = Http::withoutVerifying()
+                ->timeout(30)
+                ->retry(2, 600, fn ($exception) => true, throw: false)
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", $payload);
+
+            if ($response->successful()) {
+                $jsonText = $response->json('candidates.0.content.parts.0.text');
+                $structured = json_decode($jsonText, true);
+
+                if (is_array($structured)) {
+                    return $structured;
+                }
+            }
+
+            $lastError = $response->body();
+
+            // Si no es un error temporal de saturación (503) o límite (429), cortamos el bucle
+            if (! in_array($response->status(), [429, 500, 502, 503, 504])) {
+                break;
+            }
+        }
+
+        throw new RuntimeException('Error al procesar el audio con Gemini: ' . $lastError);
+    }
+}
