@@ -1,0 +1,9 @@
+{
+    "We have emailed your password reset link.": "Te hemos enviado por correo electrónico el enlace para restablecer tu contraseña.",
+    "Please wait before retrying.": "Por favor, espera unos segundos antes de volver a intentarlo.",
+    "This password reset token is invalid.": "Este enlace de recuperación no es válido o ya ha caducado.",
+    "We can't find a user with that email address.": "No encontramos ninguna cuenta registrada con ese correo electrónico.",
+    "Your password has been reset.": "Tu contraseña ha sido restablecida correctamente.",
+    "The password field confirmation does not match.": "El password no coincide.",
+    "The password field must be at least 8 characters.": "El password debe tener al menos 8 caracteres."
+}

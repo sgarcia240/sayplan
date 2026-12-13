@@ -29,5 +29,21 @@ class AppServiceProvider extends ServiceProvider
         Mail::extend('brevo', function (array $config = []) {
             return new BrevoTransport(config('services.brevo.key'));
         });
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            $expireMinutes = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60);
+
+            return (new MailMessage)
+                ->subject('Restablecer contraseña — SayPlan')
+                ->view('emails.reset-password', [
+                    'url' => $url,
+                    'user' => $notifiable,
+                    'expireMinutes' => $expireMinutes,
+                ]);
+        });
     }
 }
