@@ -19,34 +19,67 @@
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
     <!-- CABECERA -->
-    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-                </svg>
-            </div>
-            <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-lg text-slate-900 bg-transparent focus:outline-none">
-                @foreach($calendars as $cal)
-                    <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>{{ $cal->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <button type="button" @click="showInvite = true" class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-full transition">
-                + Invitar ({{ $calendar->invite_code }})
-            </button>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" title="Cerrar sesión" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-5 py-2.5">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Selector de Calendario -->
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
                     </svg>
+                </div>
+                <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-base sm:text-lg text-slate-900 bg-transparent focus:outline-none max-w-[160px] sm:max-w-xs truncate">
+                    @foreach($calendars as $cal)
+                        <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>{{ $cal->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Acciones y Usuario Logueado -->
+            <div class="flex items-center gap-2">
+                <button type="button" @click="showHelp = true" title="Cómo funciona SayPlan"
+                    class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1">
+                    <span>💡</span><span class="hidden sm:inline">Cómo funciona</span>
                 </button>
-            </form>
+
+                <button type="button" @click="showInvite = true"
+                    class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-3 py-1.5 rounded-full transition flex items-center gap-1">
+                    <span>👥 Compartir</span>
+                    <span class="hidden md:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
+                </button>
+
+                <!-- Usuario logueado claramente visible -->
+                <div class="flex items-center gap-2 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full">
+                    <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center uppercase">
+                        {{ mb_substr(auth()->user()->name, 0, 1) }}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-800 max-w-[90px] sm:max-w-[140px] truncate">
+                        {{ auth()->user()->name }}
+                    </span>
+                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                        @csrf
+                        <button type="submit" title="Cerrar sesión"
+                            class="text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition">
+                            Salir
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </header>
+
+    <!-- BANNER DE INSTRUCCIÓN RÁPIDA (CERRABLE) -->
+    <div x-show="showTipBanner" x-cloak class="max-w-3xl mx-auto px-4 pt-3">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-3.5 shadow-sm flex items-start justify-between gap-3">
+            <div class="text-xs sm:text-sm space-y-1">
+                <p class="font-bold">🎙️ Dicta con tu voz y SayPlan lo organiza solo:</p>
+                <p class="text-blue-100 text-xs">
+                    Di <strong>"Dentista el martes a las 10"</strong> para agendarlo con hora, <strong>"Cumpleaños de Ana el viernes"</strong> para todo el día, o <strong>"Comprar pan, leche y café"</strong> para crear una lista compartida.
+                </p>
+            </div>
+            <button type="button" @click="dismissTip()" class="text-white/80 hover:text-white text-lg leading-none px-1">&times;</button>
+        </div>
+    </div>
 
     <!-- SELECTOR DE PESTAÑAS -->
     <div class="max-w-3xl mx-auto px-4 pt-3 pb-2">
@@ -137,21 +170,30 @@
             <template x-if="filteredEvents.length === 0">
                 <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-10 px-4 text-slate-400">
                     <p class="text-sm font-medium text-slate-500">Sin planes para esta fecha</p>
-                    <p class="text-xs mt-1">Pulsa el micrófono y di: "Cena el viernes a las 21:00"</p>
+                    <p class="text-xs mt-1">Pulsa el micrófono azul de abajo y dicta un plan</p>
                 </div>
             </template>
 
             <template x-for="entry in filteredEvents" :key="entry.id">
-                <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 active:scale-[0.99] transition cursor-pointer">
+                <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 active:scale-[0.99] transition cursor-pointer">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry)"></span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry)"></span>
+                                <span x-show="entry.is_all_day" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Todo el día</span>
+                            </div>
                             <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
                             <p class="text-xs text-slate-500 mt-1" x-show="entry.location" x-text="'📍 ' + entry.location"></p>
                         </div>
-                        <div class="flex items-center gap-1.5 text-xs text-slate-400">
-                            <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
-                            <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                                <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
+                                <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
+                            </div>
+                            <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
+                                class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                🗑️
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -161,6 +203,10 @@
 
     <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
     <main class="max-w-3xl mx-auto px-4 space-y-3 mt-2" x-show="tab === 'notes'" x-cloak>
+        <div class="bg-slate-100/80 border border-slate-200/70 rounded-xl px-3.5 py-2 text-xs text-slate-600 flex items-center justify-between">
+            <span>💡 Aquí se guardan tus listas de compra y recordatorios sin fecha. Toca una tarjeta para añadir fotos o comentarios.</span>
+        </div>
+
         <template x-if="notes.length === 0">
             <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-12 px-4 text-slate-400">
                 <p class="text-sm font-medium text-slate-500">Sin notas ni listas todavía</p>
@@ -170,12 +216,18 @@
 
         <template x-for="entry in notes" :key="entry.id">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                <div @click="openEntry(entry)" class="flex items-center justify-between cursor-pointer">
-                    <h3 class="font-bold text-base text-slate-900" x-text="entry.title"></h3>
-                    <span class="text-xs text-slate-400" x-text="entry.author?.name || ''"></span>
+                <div class="flex items-start justify-between gap-2">
+                    <div @click="openEntry(entry)" class="flex-1 cursor-pointer">
+                        <h3 class="font-bold text-base text-slate-900" x-text="entry.title"></h3>
+                        <span class="text-[11px] text-slate-400" x-text="entry.author?.name ? 'Por ' + entry.author.name : ''"></span>
+                    </div>
+                    <button type="button" @click.stop="askDelete(entry)" title="Eliminar nota o lista"
+                        class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition shrink-0">
+                        🗑️
+                    </button>
                 </div>
 
-                <p x-show="entry.content" class="text-sm text-slate-600 mt-1" x-text="entry.content"></p>
+                <p x-show="entry.content" @click="openEntry(entry)" class="text-sm text-slate-600 mt-1.5 cursor-pointer" x-text="entry.content"></p>
 
                 <ul x-show="entry.items && entry.items.length" class="mt-3 space-y-2 border-t border-slate-100 pt-2">
                     <template x-for="item in entry.items" :key="item.id">
@@ -187,7 +239,7 @@
                 </ul>
 
                 <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
-                    <span>Ver opciones / comentarios</span>
+                    <span class="text-blue-600 font-medium">+ Añadir foto / comentar</span>
                     <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
                 </div>
             </div>
@@ -197,8 +249,8 @@
     <!-- BOTÓN FLOTANTE DE VOZ (FAB) -->
     <div class="fixed bottom-6 inset-x-0 flex flex-col items-center z-30 pointer-events-none">
         <div x-show="recording || processing" x-cloak class="mb-3 px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg">
-            <span x-show="recording">🎙️ Escuchando... Toca para terminar</span>
-            <span x-show="processing">✨ Procesando nota con IA...</span>
+            <span x-show="recording">🎙️ Escuchando... Toca de nuevo para guardar</span>
+            <span x-show="processing">✨ Analizando audio con IA...</span>
         </div>
 
         <button type="button" @click="toggleRecording()" :disabled="processing"
@@ -211,22 +263,25 @@
         </button>
     </div>
 
-    <!-- CAJÓN INFERIOR DE DETALLE, FOTOS, CHAT Y BORRADO -->
+    <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
         <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
             <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
                 <div>
-                    <h2 class="font-bold text-lg text-slate-900" x-text="activeEntry.title"></h2>
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                          :class="activeEntry.type === 'event' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'"
+                          x-text="activeEntry.type === 'event' ? 'Evento de agenda' : 'Nota / Lista'"></span>
+                    <h2 class="font-bold text-lg text-slate-900 mt-1" x-text="activeEntry.title"></h2>
                     <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
                     <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
                        :href="googleCalendarUrl(activeEntry)"
                        target="_blank"
                        class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
-                        📅 Abrir en Google Calendar
+                        📅 Ver en Google Calendar
                     </a>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" @click="deleteEntry(activeEntry)"
+                    <button type="button" @click="askDelete(activeEntry)"
                         class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
                         🗑️ Eliminar
                     </button>
@@ -235,15 +290,25 @@
             </div>
 
             <div class="overflow-y-auto flex-1 py-4 space-y-4">
+                <!-- FOTOS: CÁMARA DIRECTA O GALERÍA -->
                 <div>
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                         <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos</span>
-                        <label class="text-xs font-semibold text-blue-600 cursor-pointer">
-                            + Subir foto
-                            <input type="file" class="hidden" accept="image/*,.pdf" @change="uploadAttachment($event)">
-                        </label>
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
+                                <span>📷 Hacer foto</span>
+                                <input type="file" class="hidden" accept="image/*" capture="environment" @change="uploadAttachment($event)">
+                            </label>
+                            <label class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
+                                <span>🖼️ Galería / Archivo</span>
+                                <input type="file" class="hidden" accept="image/*,.pdf" @change="uploadAttachment($event)">
+                            </label>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
+
+                    <p x-show="uploadingFile" x-cloak class="text-xs text-blue-600 font-medium mb-2">⏳ Subiendo imagen...</p>
+
+                    <div class="grid grid-cols-3 gap-2" x-show="activeEntry.media && activeEntry.media.length">
                         <template x-for="media in (activeEntry.media || [])" :key="media.id">
                             <a :href="media.original_url" target="_blank" class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
                                 <img :src="media.original_url" class="w-full h-full object-cover" alt="Adjunto">
@@ -252,8 +317,9 @@
                     </div>
                 </div>
 
+                <!-- COMENTARIOS -->
                 <div>
-                    <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios</span>
+                    <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios del grupo</span>
                     <div class="space-y-2">
                         <template x-for="comment in (activeEntry.comments || [])" :key="comment.id">
                             <div class="bg-slate-50 rounded-xl p-2.5 text-sm">
@@ -272,34 +338,112 @@
         </div>
     </div>
 
+    <!-- MODAL PERSONALIZADO PARA ELIMINAR REGISTROS (EVENTOS, NOTAS Y LISTAS) -->
+    <div x-show="entryToDelete" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="entryToDelete = null">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4" x-if="entryToDelete">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
+                🗑️
+            </div>
+            <div class="text-center space-y-1.5">
+                <h3 class="font-display font-bold text-lg text-slate-900"
+                    x-text="entryToDelete.type === 'event' ? '¿Eliminar este evento?' : '¿Eliminar esta nota o lista?'"></h3>
+                <p class="text-sm text-slate-600">
+                    Vas a borrar <strong class="text-slate-900" x-text="'“' + entryToDelete.title + '”'"></strong>.
+                    <span x-show="entryToDelete.type === 'event'">También se eliminará de Google Calendar si estaba sincronizado.</span>
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" @click="entryToDelete = null" :disabled="deleting"
+                    class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="button" @click="confirmDelete()" :disabled="deleting"
+                    class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">
+                    <span x-show="!deleting">Sí, eliminar</span>
+                    <span x-show="deleting">Eliminando...</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
+    <div x-show="showHelp" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showHelp = false">
+        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-display font-bold text-lg text-slate-900">💡 Guía rápida de SayPlan</h3>
+                <button type="button" @click="showHelp = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-700">
+                <div class="bg-blue-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-blue-900">1. Habla natural con el micrófono azul</h4>
+                    <p class="text-xs text-slate-600">Toca el botón azul para empezar a hablar y vuelve a tocarlo al terminar:</p>
+                    <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
+                        <li><strong>Con fecha y hora:</strong> <em>"Reunión mañana a las 17:30"</em> → Crea el evento con esa hora exacta.</li>
+                        <li><strong>Solo fecha (sin hora):</strong> <em>"ITV del coche el jueves"</em> → Se guarda como evento de todo el día sin inventar hora.</li>
+                        <li><strong>Listas y notas:</strong> <em>"Comprar leche, huevos y manzanas"</em> → Crea una lista con casillas marcables en <strong>Notas y Listas</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-emerald-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-emerald-900">2. Comparte calendarios con familia o equipo</h4>
+                    <p class="text-xs text-slate-600">Pulsa <strong>👥 Compartir</strong> arriba. Cada calendario tiene un código único de 8 letras: envíaselo a otra persona para que lo introduzca en su cuenta y ambos veréis y editaréis los mismos planes y listas.</p>
+                </div>
+
+                <div class="bg-amber-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-amber-900">3. Fotos con cámara, comentarios y Google Calendar</h4>
+                    <p class="text-xs text-slate-600">Toca cualquier evento o nota para abrir su ficha: podrás hacer una foto al momento con la cámara (tickets, carteles, apuntes), dejar comentarios al grupo o eliminarlo.</p>
+                </div>
+            </div>
+
+            <button type="button" @click="showHelp = false"
+                class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
     <!-- MODAL DE INVITACIÓN, UNIRSE, CREAR Y SINCRONIZAR -->
     <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
         <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-lg text-slate-900">Calendarios y sincronización</h3>
+                <h3 class="font-display font-bold text-lg text-slate-900">👥 Compartir e invitar</h3>
                 <button type="button" @click="showInvite = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
 
-            <!-- 1. Invitar -->
-            <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-4 space-y-2">
-                <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Invitar a "{{ $calendar->name }}"</p>
-                <p class="text-xs text-slate-600">Comparte este código para que otras personas añadan y vean planes aquí:</p>
+            <!-- Cómo funciona invitar -->
+            <div class="bg-blue-50/90 border border-blue-100 rounded-2xl p-4 space-y-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Invitar personas a "{{ $calendar->name }}"</p>
+                    <p class="text-xs text-slate-600 mt-1">Cualquier persona con este código podrá ver y dictar eventos o listas en este espacio compartido:</p>
+                </div>
+
+                <!-- Pasos visuales claros -->
+                <ol class="text-xs text-slate-700 space-y-1.5 bg-white/70 rounded-xl p-3 border border-blue-100">
+                    <li><strong>1.</strong> Copia el código de invitación de abajo.</li>
+                    <li><strong>2.</strong> Envíalo por WhatsApp o email junto con <strong>{{ url('/') }}</strong>.</li>
+                    <li><strong>3.</strong> Tu invitado entra, pulsa <em>"👥 Compartir"</em> y pega el código en <em>"Unirse con un código"</em>.</li>
+                </ol>
+
                 <div class="flex items-center justify-between bg-white border border-blue-200 rounded-xl px-4 py-2.5">
-                    <span class="font-mono font-bold text-lg tracking-widest text-slate-900">{{ $calendar->invite_code }}</span>
+                    <div>
+                        <span class="block text-[10px] uppercase font-bold text-slate-400">Código del calendario</span>
+                        <span class="font-mono font-bold text-lg tracking-widest text-slate-900">{{ $calendar->invite_code }}</span>
+                    </div>
                     <button type="button"
-                        @click="navigator.clipboard.writeText('{{ $calendar->invite_code }}'); alert('Código {{ $calendar->invite_code }} copiado')"
-                        class="text-xs font-semibold bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition">
-                        Copiar
+                        @click="copyInviteMessage()"
+                        class="text-xs font-semibold bg-blue-600 text-white px-3.5 py-2 rounded-lg hover:bg-blue-700 transition">
+                        <span x-text="copiedInvite ? '✅ Copiado' : 'Copiar invitación'"></span>
                     </button>
                 </div>
             </div>
 
-            <!-- 2. Unirse -->
+            <!-- 2. Unirse a otro calendario -->
             <form method="POST" action="{{ route('calendars.join') }}" class="space-y-2 border-t border-slate-100 pt-4">
                 @csrf
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Unirse con un código</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Unirse al calendario de otra persona</label>
                 <div class="flex gap-2">
-                    <input type="text" name="invite_code" maxlength="8" required placeholder="Ej. A8K9P2LM"
+                    <input type="text" name="invite_code" maxlength="8" required placeholder="Pega aquí el código (ej. A8K9P2LM)"
                         class="flex-1 uppercase font-mono px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 outline-none">
                     <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
                         Unirme
@@ -307,13 +451,13 @@
                 </div>
             </form>
 
-            <!-- 3. Crear nuevo -->
+            <!-- 3. Crear nuevo calendario -->
             <form method="POST" action="{{ route('calendars.store') }}" class="space-y-2 border-t border-slate-100 pt-4">
                 @csrf
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Crear nuevo calendario</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Crear otro calendario (Familia, Trabajo...)</label>
                 <div class="flex gap-2">
                     <input type="color" name="color" value="#10B981" class="w-11 h-10 p-1 rounded-xl border border-slate-200 cursor-pointer">
-                    <input type="text" name="name" required placeholder="Nombre (ej. Familia, Viaje...)"
+                    <input type="text" name="name" required placeholder="Nombre del calendario..."
                         class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-blue-600 outline-none">
                     <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
                         Crear
@@ -355,14 +499,32 @@
                 notes: @json($notes),
                 recording: false,
                 processing: false,
+                uploadingFile: false,
                 mediaRecorder: null,
                 audioChunks: [],
                 activeEntry: null,
+                entryToDelete: null,
+                deleting: false,
                 newComment: '',
                 showInvite: false,
+                showHelp: false,
+                copiedInvite: false,
+                showTipBanner: !localStorage.getItem('sayplan_hide_tip'),
                 viewYear: now.getFullYear(),
                 viewMonth: now.getMonth(),
                 selectedDate: todayStr,
+
+                dismissTip() {
+                    this.showTipBanner = false;
+                    localStorage.setItem('sayplan_hide_tip', '1');
+                },
+
+                copyInviteMessage() {
+                    const text = `Únete a mi calendario "{{ $calendar->name }}" en SayPlan:\n1. Entra en {{ url('/') }}\n2. Pulsa "Compartir" e introduce el código: {{ $calendar->invite_code }}`;
+                    navigator.clipboard.writeText(text);
+                    this.copiedInvite = true;
+                    setTimeout(() => this.copiedInvite = false, 2500);
+                },
 
                 get monthLabel() {
                     return new Date(this.viewYear, this.viewMonth, 1).toLocaleDateString('es-ES', {
@@ -513,11 +675,17 @@
                     }
                 },
 
-                async deleteEntry(entry) {
-                    if (!confirm(`¿Eliminar "${entry.title}"?`)) return;
+                askDelete(entry) {
+                    this.entryToDelete = entry;
+                },
+
+                async confirmDelete() {
+                    if (!this.entryToDelete) return;
+                    this.deleting = true;
+                    const targetId = this.entryToDelete.id;
 
                     try {
-                        const res = await fetch(`/entries/${entry.id}`, {
+                        const res = await fetch(`/entries/${targetId}`, {
                             method: 'DELETE',
                             headers: {
                                 'Accept': 'application/json',
@@ -526,15 +694,21 @@
                         });
 
                         if (!res.ok) {
-                            alert('No se pudo eliminar la entrada.');
+                            alert('No se pudo eliminar el registro.');
                             return;
                         }
 
-                        this.events = this.events.filter(e => e.id !== entry.id);
-                        this.notes = this.notes.filter(n => n.id !== entry.id);
-                        this.activeEntry = null;
+                        this.events = this.events.filter(e => e.id !== targetId);
+                        this.notes = this.notes.filter(n => n.id !== targetId);
+
+                        if (this.activeEntry && this.activeEntry.id === targetId) {
+                            this.activeEntry = null;
+                        }
+                        this.entryToDelete = null;
                     } catch (e) {
                         alert('Error de red al eliminar: ' + e.message);
+                    } finally {
+                        this.deleting = false;
                     }
                 },
 
@@ -570,17 +744,26 @@
                 async uploadAttachment(event) {
                     const file = event.target.files[0];
                     if (!file || !this.activeEntry) return;
+                    this.uploadingFile = true;
+
                     const formData = new FormData();
                     formData.append('file', file);
 
-                    const res = await fetch(`/entries/${this.activeEntry.id}/attachments`, {
-                        method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-                        body: formData
-                    });
-                    const media = await res.json();
-                    this.activeEntry.media = this.activeEntry.media || [];
-                    this.activeEntry.media.push(media);
+                    try {
+                        const res = await fetch(`/entries/${this.activeEntry.id}/attachments`, {
+                            method: 'POST',
+                            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                            body: formData
+                        });
+                        const media = await res.json();
+                        this.activeEntry.media = this.activeEntry.media || [];
+                        this.activeEntry.media.push(media);
+                    } catch (e) {
+                        alert('Error al subir la foto: ' + e.message);
+                    } finally {
+                        this.uploadingFile = false;
+                        event.target.value = '';
+                    }
                 },
 
                 async sendComment() {
