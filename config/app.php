@@ -78,6 +78,7 @@ return [
     |
     */
     'registration_code' => env('APP_REGISTRATION_CODE', 'TREVEX2026'),
+    'admin_email' => env('ADMIN_EMAIL'),
 
     'locale' => env('APP_LOCALE', 'en'),
 
