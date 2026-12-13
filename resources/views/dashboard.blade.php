@@ -600,6 +600,11 @@
                     });
                 },
 
+                entryDateStr(entry) {
+                    if (!entry.starts_at) return null;
+                    return this.toDateStr(new Date(entry.starts_at));
+                },
+
                 get calendarDays() {
                     const firstDay = new Date(this.currentYear, this.currentMonth, 1);
                     const startOffset = (firstDay.getDay() + 6) % 7;
@@ -616,7 +621,7 @@
                             dateStr,
                             inMonth: d.getMonth() === this.currentMonth,
                             isToday: dateStr === todayStr,
-                            events: this.events.filter(e => e.starts_at && e.starts_at.slice(0, 10) === dateStr)
+                            events: this.events.filter(e => this.entryDateStr(e) === dateStr)
                         });
                     }
                     return days;
@@ -624,10 +629,13 @@
 
                 get filteredEvents() {
                     if (this.selectedDate) {
-                        return this.events.filter(e => e.starts_at && e.starts_at.slice(0, 10) === this.selectedDate);
+                        return this.events.filter(e => this.entryDateStr(e) === this.selectedDate);
                     }
                     const prefix = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}`;
-                    return this.events.filter(e => e.starts_at && e.starts_at.startsWith(prefix));
+                    return this.events.filter(e => {
+                        const dStr = this.entryDateStr(e);
+                        return dStr && dStr.startsWith(prefix);
+                    });
                 },
 
                 toDateStr(d) {
@@ -848,6 +856,7 @@
                 }
             };
         }
+        
     </script>
 </body>
 </html>
