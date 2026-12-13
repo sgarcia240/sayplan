@@ -28,7 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/calendars/{calendar}/google/connect', [CalendarSyncController::class, 'redirectToGoogle'])->name('calendars.google.connect');
     Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
     Route::delete('/entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
-
+    Route::delete('/calendars/{calendar}', [CalendarController::class, 'destroy'])->name('calendars.destroy');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
 });

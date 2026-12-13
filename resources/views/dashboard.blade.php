@@ -39,6 +39,18 @@
                     class="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0">
                     <span>➕</span><span class="hidden sm:inline">Nuevo</span>
                 </button>
+                @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
+                    <form method="POST" action="{{ route('calendars.destroy', $calendar) }}"
+                        onsubmit="return confirm('¿Eliminar definitivamente el calendario «{{ $calendar->name }}» y todos sus eventos y notas?')"
+                        class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" title="Eliminar este calendario"
+                            class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0">
+                            <span>🗑️</span><span class="hidden md:inline">Eliminar</span>
+                        </button>
+                    </form>
+                @endif
             </div>
 
             <!-- Acciones y Usuario Logueado -->
