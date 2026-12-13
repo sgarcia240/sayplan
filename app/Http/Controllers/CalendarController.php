@@ -56,19 +56,17 @@ class CalendarController extends Controller
         return redirect()->route('dashboard', ['calendar_id' => $calendar->id]);
     }
     public function destroy(Request $request, Calendar $calendar)
-    {
-        $user = $request->user();
+{
+    $user = $request->user();
 
-        // Solo el propietario puede eliminar el calendario
-        abort_unless((int) $calendar->owner_id === (int) $user->id, 403, 'Solo el creador puede eliminar este calendario.');
+    abort_unless((int) $calendar->owner_id === (int) $user->id, 403, 'Solo el creador puede eliminar este calendario.');
 
-        // Evitar que el usuario se quede con 0 calendarios
-        if ($user->calendars()->count() <= 1) {
-            return back()->with('error', 'No puedes eliminar tu único calendario.');
-        }
-
-        $calendar->delete();
-
-        return redirect()->route('dashboard')->with('success', 'Calendario eliminado correctamente.');
+    if ($user->calendars()->count() <= 1) {
+        return back()->with('error', 'No puedes eliminar tu único calendario.');
     }
+
+    $calendar->delete();
+
+    return redirect()->route('dashboard')->with('success', 'Calendario eliminado correctamente.');
+}
 }

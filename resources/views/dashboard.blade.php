@@ -40,16 +40,10 @@
                     <span>➕</span><span class="hidden sm:inline">Nuevo</span>
                 </button>
                 @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
-                    <form method="POST" action="{{ route('calendars.destroy', $calendar) }}"
-                        onsubmit="return confirm('¿Eliminar definitivamente el calendario «{{ $calendar->name }}» y todos sus eventos y notas?')"
-                        class="inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" title="Eliminar este calendario"
-                            class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0">
-                            <span>🗑️</span><span class="hidden md:inline">Eliminar</span>
-                        </button>
-                    </form>
+                    <button type="button" @click="showDeleteCalendar = true" title="Eliminar este calendario"
+                        class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0">
+                        <span>🗑️</span><span class="hidden md:inline">Eliminar</span>
+                    </button>
                 @endif
             </div>
 
@@ -468,6 +462,33 @@
             </form>
         </div>
     </div>
+    <!-- MODAL PERSONALIZADA: ELIMINAR CALENDARIO -->
+    <div x-show="showDeleteCalendar" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="showDeleteCalendar = false">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
+                🗑️
+            </div>
+            <div class="text-center space-y-1.5">
+                <h3 class="font-display font-bold text-lg text-slate-900">¿Eliminar este calendario?</h3>
+                <p class="text-sm text-slate-600">
+                    Vas a borrar definitivamente <strong class="text-slate-900">“{{ $calendar->name }}”</strong> junto con todos sus eventos, notas, listas y archivos adjuntos.
+                </p>
+            </div>
+            <form method="POST" action="{{ route('calendars.destroy', $calendar) }}" @submit="deletingCalendar = true" class="grid grid-cols-2 gap-2.5 pt-2">
+                @csrf
+                @method('DELETE')
+                <button type="button" @click="showDeleteCalendar = false" :disabled="deletingCalendar"
+                    class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="submit" :disabled="deletingCalendar"
+                    class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">
+                    <span x-show="!deletingCalendar">Sí, eliminar</span>
+                    <span x-show="deletingCalendar">Eliminando...</span>
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- MODAL DE INVITACIÓN, UNIRSE Y SINCRONIZAR -->
     <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
@@ -555,6 +576,9 @@
                 showHelp: false,
                 copiedInvite: false,
                 showTipBanner: !localStorage.getItem('sayplan_tip_dismissed'),
+                showCreateCalendar: false,
+                showDeleteCalendar: false,
+                deletingCalendar: false,
 
                 dismissTip() {
                     this.showTipBanner = false;
