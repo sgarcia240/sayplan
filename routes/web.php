@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VoiceEntryController;
   use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CalendarSyncController;
+use App\Http\Controllers\EntryController;
 
 Route::get('/ical/{token}/calendar.ics', [CalendarSyncController::class, 'feed'])->name('calendars.ical');
 Route::get('/', function () {
@@ -23,7 +24,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/calendars', [CalendarController::class, 'store'])->name('calendars.store');
     Route::post('/calendars/join', [CalendarController::class, 'join'])->name('calendars.join');
     Route::get('/calendars/{calendar}/google/connect', [CalendarSyncController::class, 'redirectToGoogle'])->name('calendars.google.connect');
-Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
+    Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
+    Route::delete('/entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
     });
 
 require __DIR__.'/auth.php';

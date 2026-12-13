@@ -30,8 +30,10 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
   \"location\": \"Lugar mencionado o null\",
   \"items\": [\"item 1\", \"item 2\"]
 }
-Reglas:
-- Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes a las 9'), type es 'event'.
+Reglas estrictas:
+- Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes', 'el 20 de octubre'), type es 'event'.
+- Si NO dice una hora concreta (ej. 'dentista el martes' o 'cumpleaños el viernes'), pon 'is_all_day': true, 'starts_at': 'YYYY-MM-DD 00:00:00' y 'ends_at': null. NUNCA inventes una hora como las 09:00 o las 12:00.
+- Si SÍ dice una hora concreta (ej. 'el viernes a las 9' o 'mañana a las 17:30'), pon 'is_all_day': false y 'starts_at' con esa hora exacta.
 - Si menciona cosas por hacer o comprar sin fecha concreta ('comprar leche y huevos'), type es 'task' y rellena 'items'.
 - Si es una idea o dato suelto sin acción ni fecha, type es 'note' y 'items' es [].";
 

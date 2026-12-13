@@ -145,7 +145,7 @@
                 <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 active:scale-[0.99] transition cursor-pointer">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry.starts_at)"></span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600" x-text="formatDate(entry)"></span>
                             <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
                             <p class="text-xs text-slate-500 mt-1" x-show="entry.location" x-text="'📍 ' + entry.location"></p>
                         </div>
@@ -187,7 +187,7 @@
                 </ul>
 
                 <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
-                    <span>Ver fotos / comentarios</span>
+                    <span>Ver opciones / comentarios</span>
                     <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
                 </div>
             </div>
@@ -211,10 +211,10 @@
         </button>
     </div>
 
-    <!-- CAJÓN INFERIOR DE DETALLE, FOTOS Y CHAT -->
+    <!-- CAJÓN INFERIOR DE DETALLE, FOTOS, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
         <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
-            <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+            <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
                 <div>
                     <h2 class="font-bold text-lg text-slate-900" x-text="activeEntry.title"></h2>
                     <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
@@ -222,10 +222,16 @@
                        :href="googleCalendarUrl(activeEntry)"
                        target="_blank"
                        class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
-                        📅 Guardar en Google Calendar
+                        📅 Abrir en Google Calendar
                     </a>
                 </div>
-                <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" @click="deleteEntry(activeEntry)"
+                        class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
+                        🗑️ Eliminar
+                    </button>
+                    <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-1">&times;</button>
+                </div>
             </div>
 
             <div class="overflow-y-auto flex-1 py-4 space-y-4">
@@ -270,13 +276,11 @@
     <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
         <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-lg text-slate-900">Calendarios y miembros</h3>
+                <h3 class="font-display font-bold text-lg text-slate-900">Calendarios y sincronización</h3>
                 <button type="button" @click="showInvite = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
-            <a href="{{ route('calendars.google.connect', $calendar) }}"
-            class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs py-2.5 px-4 rounded-xl transition shadow-xs">
-                <span>🔗 Conectar mi cuenta de Google Calendar</span>
-            </a>
+
+            <!-- 1. Invitar -->
             <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-4 space-y-2">
                 <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Invitar a "{{ $calendar->name }}"</p>
                 <p class="text-xs text-slate-600">Comparte este código para que otras personas añadan y vean planes aquí:</p>
@@ -290,6 +294,7 @@
                 </div>
             </div>
 
+            <!-- 2. Unirse -->
             <form method="POST" action="{{ route('calendars.join') }}" class="space-y-2 border-t border-slate-100 pt-4">
                 @csrf
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Unirse con un código</label>
@@ -302,6 +307,7 @@
                 </div>
             </form>
 
+            <!-- 3. Crear nuevo -->
             <form method="POST" action="{{ route('calendars.store') }}" class="space-y-2 border-t border-slate-100 pt-4">
                 @csrf
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Crear nuevo calendario</label>
@@ -315,9 +321,16 @@
                 </div>
             </form>
 
-            <div class="space-y-2 border-t border-slate-100 pt-4">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Sincronizar con tu móvil (iCal / Google)</label>
-                <p class="text-xs text-slate-500">Pega este enlace en "Suscribirse a calendario" en iPhone o "Desde URL" en Google Calendar:</p>
+            <!-- 4. Google Calendar OAuth por cuenta + iCal -->
+            <div class="space-y-3 border-t border-slate-100 pt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Sincronizar con Google Calendar / Móvil</label>
+
+                <a href="{{ route('calendars.google.connect', $calendar) }}"
+                   class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs py-2.5 px-4 rounded-xl transition shadow-xs">
+                    <span>🔗 Conectar mi cuenta de Google Calendar</span>
+                </a>
+
+                <p class="text-[11px] text-slate-500 pt-1">O suscríbete mediante URL iCal en Apple Calendar / Outlook:</p>
                 <div class="flex gap-2">
                     <input type="text" readonly value="{{ route('calendars.ical', $calendar->ical_token) }}"
                         class="flex-1 bg-slate-50 text-xs text-slate-600 px-3 py-2 rounded-xl border border-slate-200 select-all">
@@ -500,6 +513,31 @@
                     }
                 },
 
+                async deleteEntry(entry) {
+                    if (!confirm(`¿Eliminar "${entry.title}"?`)) return;
+
+                    try {
+                        const res = await fetch(`/entries/${entry.id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            }
+                        });
+
+                        if (!res.ok) {
+                            alert('No se pudo eliminar la entrada.');
+                            return;
+                        }
+
+                        this.events = this.events.filter(e => e.id !== entry.id);
+                        this.notes = this.notes.filter(n => n.id !== entry.id);
+                        this.activeEntry = null;
+                    } catch (e) {
+                        alert('Error de red al eliminar: ' + e.message);
+                    }
+                },
+
                 async toggleItem(item) {
                     const res = await fetch(`/entry-items/${item.id}/toggle`, {
                         method: 'PATCH',
@@ -561,9 +599,15 @@
                     this.newComment = '';
                 },
 
-                formatDate(dateStr) {
-                    if (!dateStr) return 'Sin fecha';
-                    return new Date(dateStr).toLocaleString('es-ES', {
+                formatDate(entry) {
+                    if (!entry || !entry.starts_at) return 'Sin fecha';
+                    const date = new Date(entry.starts_at);
+                    if (entry.is_all_day) {
+                        return date.toLocaleDateString('es-ES', {
+                            weekday: 'short', day: 'numeric', month: 'short'
+                        });
+                    }
+                    return date.toLocaleString('es-ES', {
                         weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
                     });
                 }
