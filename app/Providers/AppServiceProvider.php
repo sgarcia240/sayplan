@@ -24,5 +24,8 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
+        Mail::extend('brevo', function (array $config = []) {
+            return new BrevoTransport(config('services.brevo.key'));
+        });
     }
 }
