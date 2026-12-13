@@ -1,10 +1,10 @@
 FROM php:8.3-cli
 
-# Instalar dependencias del sistema y extensiones de PHP para PostgreSQL (Supabase)
+# Instalar dependencias del sistema y extensiones de PHP para PostgreSQL (Supabase) y MediaLibrary
 RUN apt-get update && apt-get install -y \
     git unzip libpq-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_pgsql pgsql zip gd bcmath \
+    && docker-php-ext-install pdo pdo_pgsql pgsql zip gd bcmath exif \
     && rm -rf /var/lib/apt/lists/*
 
 # Instalar Composer
