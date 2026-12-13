@@ -20,7 +20,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
-   <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
+    <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
 
@@ -242,7 +242,7 @@
     <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
     <main class="max-w-3xl mx-auto px-4 space-y-3 mt-2" x-show="tab === 'notes'" x-cloak>
         <div class="bg-slate-100/80 border border-slate-200/70 rounded-xl px-3.5 py-2 text-xs text-slate-600 flex items-center justify-between">
-            <span>💡 Aquí se guardan tus listas de compra y recordatorios sin fecha. Toca una tarjeta para añadir fotos o comentarios.</span>
+            <span>💡 Aquí se guardan tus listas de compra y recordatorios sin fecha. Toca una tarjeta para añadir fotos, PDFs o comentarios.</span>
         </div>
 
         <template x-if="notes.length === 0">
@@ -277,7 +277,7 @@
                 </ul>
 
                 <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
-                    <span class="text-blue-600 font-medium">+ Añadir foto / comentar</span>
+                    <span class="text-blue-600 font-medium">+ Añadir foto / PDF / comentar</span>
                     <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
                 </div>
             </div>
@@ -301,7 +301,7 @@
         </button>
     </div>
 
-    <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS, CHAT Y BORRADO -->
+    <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS/PDF, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
         <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
             <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
@@ -328,28 +328,38 @@
             </div>
 
             <div class="overflow-y-auto flex-1 py-4 space-y-4">
-                <!-- FOTOS: CÁMARA DIRECTA O GALERÍA -->
+                <!-- FOTOS Y DOCUMENTOS PDF -->
                 <div>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos</span>
+                        <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos PDF</span>
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
                                 <span>📷 Hacer foto</span>
                                 <input type="file" class="hidden" accept="image/*" capture="environment" @change="uploadAttachment($event)">
                             </label>
                             <label class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
-                                <span>🖼️ Galería / Archivo</span>
-                                <input type="file" class="hidden" accept="image/*,.pdf" @change="uploadAttachment($event)">
+                                <span>📎 Foto / PDF</span>
+                                <input type="file" class="hidden" accept="image/*,application/pdf,.pdf" @change="uploadAttachment($event)">
                             </label>
                         </div>
                     </div>
 
-                    <p x-show="uploadingFile" x-cloak class="text-xs text-blue-600 font-medium mb-2">⏳ Subiendo imagen...</p>
+                    <p x-show="uploadingFile" x-cloak class="text-xs text-blue-600 font-medium mb-2">⏳ Subiendo archivo...</p>
 
                     <div class="grid grid-cols-3 gap-2" x-show="activeEntry.media && activeEntry.media.length">
                         <template x-for="media in (activeEntry.media || [])" :key="media.id">
-                            <a :href="media.original_url || media.url" target="_blank" class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                                <img :src="media.original_url || media.url" class="w-full h-full object-cover" alt="Adjunto">
+                            <a :href="media.original_url || media.url" target="_blank"
+                               class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 relative group">
+                                <template x-if="(media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf')">
+                                    <div class="w-full h-full flex flex-col items-center justify-center p-2 bg-red-50 text-red-700 text-center">
+                                        <span class="text-2xl">📄</span>
+                                        <span class="text-[10px] font-bold uppercase mt-1">PDF</span>
+                                        <span class="text-[10px] text-slate-600 truncate w-full px-1" x-text="media.file_name || media.name || 'Documento'"></span>
+                                    </div>
+                                </template>
+                                <template x-if="!((media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf'))">
+                                    <img :src="media.original_url || media.url" class="w-full h-full object-cover" alt="Adjunto">
+                                </template>
                             </a>
                         </template>
                     </div>
@@ -429,8 +439,8 @@
                 </div>
 
                 <div class="bg-amber-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-amber-900">3. Fotos con cámara, comentarios y Google Calendar</h4>
-                    <p class="text-xs text-slate-600">Toca cualquier evento o nota para abrir su ficha: podrás hacer una foto al momento con la cámara (tickets, carteles, apuntes), dejar comentarios al grupo o eliminarlo.</p>
+                    <h4 class="font-bold text-amber-900">3. Fotos con cámara, PDFs, comentarios y Google Calendar</h4>
+                    <p class="text-xs text-slate-600">Toca cualquier evento o nota para abrir su ficha: podrás hacer una foto al momento con la cámara, subir documentos PDF, dejar comentarios al grupo o eliminarlo.</p>
                 </div>
             </div>
 
@@ -481,6 +491,7 @@
             </form>
         </div>
     </div>
+
     <!-- MODAL PERSONALIZADA: ELIMINAR CALENDARIO -->
     <div x-show="showDeleteCalendar" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="showDeleteCalendar = false">
         <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
@@ -591,13 +602,12 @@
                 uploadingFile: false,
                 newComment: '',
                 showCreateCalendar: false,
+                showDeleteCalendar: false,
+                deletingCalendar: false,
                 showInvite: false,
                 showHelp: false,
                 copiedInvite: false,
                 showTipBanner: !localStorage.getItem('sayplan_tip_dismissed'),
-                showCreateCalendar: false,
-                showDeleteCalendar: false,
-                deletingCalendar: false,
 
                 dismissTip() {
                     this.showTipBanner = false;
@@ -832,15 +842,22 @@
                             },
                             body: form
                         });
+                        const data = await res.json();
                         if (res.ok) {
-                            const data = await res.json();
                             if (!this.activeEntry.media) this.activeEntry.media = [];
                             this.activeEntry.media.push({
                                 id: data.id,
+                                name: data.name,
+                                file_name: data.name,
+                                mime_type: data.mime_type,
                                 original_url: data.url,
                                 url: data.url
                             });
+                        } else {
+                            alert(data.message || 'No se pudo subir el archivo.');
                         }
+                    } catch (err) {
+                        alert('Error al subir el archivo (puede que supere el límite de tamaño del servidor).');
                     } finally {
                         this.uploadingFile = false;
                         event.target.value = '';
@@ -875,7 +892,6 @@
                 }
             };
         }
-        
     </script>
 </body>
 </html>
