@@ -344,115 +344,119 @@
 
     <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS/PDF, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
-        <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
-            <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                          :class="activeEntry.type === 'event' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'"
-                          x-text="activeEntry.type === 'event' ? 'Evento de agenda' : 'Nota / Lista'"></span>
-                    <h2 class="font-bold text-lg text-slate-900 mt-1" x-text="activeEntry.title"></h2>
-                    <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
-                    <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
-                       :href="googleCalendarUrl(activeEntry)"
-                       target="_blank"
-                       class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
-                        📅 Ver en Google Calendar
-                    </a>
+        <template x-if="activeEntry">
+            <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
+                <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                            :class="activeEntry.type === 'event' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'"
+                            x-text="activeEntry.type === 'event' ? 'Evento de agenda' : 'Nota / Lista'"></span>
+                        <h2 class="font-bold text-lg text-slate-900 mt-1" x-text="activeEntry.title"></h2>
+                        <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
+                        <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
+                        :href="googleCalendarUrl(activeEntry)"
+                        target="_blank"
+                        class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                            📅 Ver en Google Calendar
+                        </a>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" @click="askDelete(activeEntry)"
+                            class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
+                            🗑️ Eliminar
+                        </button>
+                        <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-1">&times;</button>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" @click="askDelete(activeEntry)"
-                        class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
-                        🗑️ Eliminar
-                    </button>
-                    <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-1">&times;</button>
-                </div>
-            </div>
 
-            <div class="overflow-y-auto flex-1 py-4 space-y-4">
-                <!-- FOTOS Y DOCUMENTOS PDF -->
-                <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos PDF</span>
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
-                                <span>📷 Hacer foto</span>
-                                <input type="file" class="hidden" accept="image/*" capture="environment" @change="uploadAttachment($event)">
-                            </label>
-                            <label class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
-                                <span>📎 Foto / PDF</span>
-                                <input type="file" class="hidden" accept="image/*,application/pdf,.pdf" @change="uploadAttachment($event)">
-                            </label>
+                <div class="overflow-y-auto flex-1 py-4 space-y-4">
+                    <!-- FOTOS Y DOCUMENTOS PDF -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-xs font-bold uppercase text-slate-400">Fotos y documentos PDF</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
+                                    <span>📷 Hacer foto</span>
+                                    <input type="file" class="hidden" accept="image/*" capture="environment" @change="uploadAttachment($event)">
+                                </label>
+                                <label class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
+                                    <span>📎 Foto / PDF</span>
+                                    <input type="file" class="hidden" accept="image/*,application/pdf,.pdf" @change="uploadAttachment($event)">
+                                </label>
+                            </div>
+                        </div>
+
+                        <p x-show="uploadingFile" x-cloak class="text-xs text-blue-600 font-medium mb-2">⏳ Subiendo archivo...</p>
+
+                        <div class="grid grid-cols-3 gap-2" x-show="activeEntry.media && activeEntry.media.length">
+                            <template x-for="media in (activeEntry.media || [])" :key="media.id">
+                                <a :href="media.original_url || media.url" target="_blank"
+                                class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 relative group">
+                                    <template x-if="(media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf')">
+                                        <div class="w-full h-full flex flex-col items-center justify-center p-2 bg-red-50 text-red-700 text-center">
+                                            <span class="text-2xl">📄</span>
+                                            <span class="text-[10px] font-bold uppercase mt-1">PDF</span>
+                                            <span class="text-[10px] text-slate-600 truncate w-full px-1" x-text="media.file_name || media.name || 'Documento'"></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="!((media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf'))">
+                                        <img :src="media.original_url || media.url" class="w-full h-full object-cover" alt="Adjunto">
+                                    </template>
+                                </a>
+                            </template>
                         </div>
                     </div>
 
-                    <p x-show="uploadingFile" x-cloak class="text-xs text-blue-600 font-medium mb-2">⏳ Subiendo archivo...</p>
-
-                    <div class="grid grid-cols-3 gap-2" x-show="activeEntry.media && activeEntry.media.length">
-                        <template x-for="media in (activeEntry.media || [])" :key="media.id">
-                            <a :href="media.original_url || media.url" target="_blank"
-                               class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 relative group">
-                                <template x-if="(media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf')">
-                                    <div class="w-full h-full flex flex-col items-center justify-center p-2 bg-red-50 text-red-700 text-center">
-                                        <span class="text-2xl">📄</span>
-                                        <span class="text-[10px] font-bold uppercase mt-1">PDF</span>
-                                        <span class="text-[10px] text-slate-600 truncate w-full px-1" x-text="media.file_name || media.name || 'Documento'"></span>
-                                    </div>
-                                </template>
-                                <template x-if="!((media.mime_type || '').includes('pdf') || (media.original_url || media.url || '').toLowerCase().endsWith('.pdf'))">
-                                    <img :src="media.original_url || media.url" class="w-full h-full object-cover" alt="Adjunto">
-                                </template>
-                            </a>
-                        </template>
+                    <!-- COMENTARIOS -->
+                    <div>
+                        <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios del grupo</span>
+                        <div class="space-y-2">
+                            <template x-for="comment in (activeEntry.comments || [])" :key="comment.id">
+                                <div class="bg-slate-50 rounded-xl p-2.5 text-sm">
+                                    <span class="font-semibold text-xs text-slate-700" x-text="comment.author?.name || 'Miembro'"></span>
+                                    <p class="text-slate-800 mt-0.5" x-text="comment.body"></p>
+                                </div>
+                            </template>
+                        </div>
                     </div>
                 </div>
 
-                <!-- COMENTARIOS -->
-                <div>
-                    <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios del grupo</span>
-                    <div class="space-y-2">
-                        <template x-for="comment in (activeEntry.comments || [])" :key="comment.id">
-                            <div class="bg-slate-50 rounded-xl p-2.5 text-sm">
-                                <span class="font-semibold text-xs text-slate-700" x-text="comment.author?.name || 'Miembro'"></span>
-                                <p class="text-slate-800 mt-0.5" x-text="comment.body"></p>
-                            </div>
-                        </template>
-                    </div>
-                </div>
+                <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2">
+                    <input type="text" x-model="newComment" placeholder="Escribe un comentario..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm focus:outline-none">
+                    <button type="submit" class="bg-blue-600 text-white rounded-full px-4 py-2 text-sm font-semibold">Enviar</button>
+                </form>
             </div>
-
-            <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2">
-                <input type="text" x-model="newComment" placeholder="Escribe un comentario..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm focus:outline-none">
-                <button type="submit" class="bg-blue-600 text-white rounded-full px-4 py-2 text-sm font-semibold">Enviar</button>
-            </form>
-        </div>
+        </template>
     </div>
 
     <!-- MODAL PERSONALIZADO PARA ELIMINAR REGISTROS (EVENTOS, NOTAS Y LISTAS) -->
     <div x-show="entryToDelete" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="entryToDelete = null">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4" x-if="entryToDelete">
-            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
-                🗑️
+        <template x-if="entryToDelete">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4" x-if="entryToDelete">
+                <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
+                    🗑️
+                </div>
+                <div class="text-center space-y-1.5">
+                    <h3 class="font-display font-bold text-lg text-slate-900"
+                        x-text="entryToDelete.type === 'event' ? '¿Eliminar este evento?' : '¿Eliminar esta nota o lista?'"></h3>
+                    <p class="text-sm text-slate-600">
+                        Vas a borrar <strong class="text-slate-900" x-text="'“' + entryToDelete.title + '”'"></strong>.
+                        <span x-show="entryToDelete.type === 'event'">También se eliminará de Google Calendar si estaba sincronizado.</span>
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" @click="entryToDelete = null" :disabled="deleting"
+                        class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                        Cancelar
+                    </button>
+                    <button type="button" @click="confirmDelete()" :disabled="deleting"
+                        class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">
+                        <span x-show="!deleting">Sí, eliminar</span>
+                        <span x-show="deleting">Eliminando...</span>
+                    </button>
+                </div>
             </div>
-            <div class="text-center space-y-1.5">
-                <h3 class="font-display font-bold text-lg text-slate-900"
-                    x-text="entryToDelete.type === 'event' ? '¿Eliminar este evento?' : '¿Eliminar esta nota o lista?'"></h3>
-                <p class="text-sm text-slate-600">
-                    Vas a borrar <strong class="text-slate-900" x-text="'“' + entryToDelete.title + '”'"></strong>.
-                    <span x-show="entryToDelete.type === 'event'">También se eliminará de Google Calendar si estaba sincronizado.</span>
-                </p>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5 pt-2">
-                <button type="button" @click="entryToDelete = null" :disabled="deleting"
-                    class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
-                    Cancelar
-                </button>
-                <button type="button" @click="confirmDelete()" :disabled="deleting"
-                    class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">
-                    <span x-show="!deleting">Sí, eliminar</span>
-                    <span x-show="deleting">Eliminando...</span>
-                </button>
-            </div>
-        </div>
+        </template>
     </div>
 
     <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
