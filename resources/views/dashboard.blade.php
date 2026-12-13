@@ -39,7 +39,7 @@
 
             <!-- Acciones y Usuario Logueado -->
             <div class="flex items-center gap-2">
-                @if(config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
+                @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
                     <a href="{{ route('admin.users.index') }}" title="Gestionar usuarios"
                         class="text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1">
                         <span>🛡️</span><span class="hidden sm:inline">Usuarios</span>
@@ -474,18 +474,16 @@
             </form>
 
             <!-- 4. Sincronización externa (Google Calendar) -->
-            @if(Route::has('google.redirect'))
-                <div class="border-t border-slate-100 pt-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold text-slate-800">Google Calendar</p>
-                        <p class="text-[11px] text-slate-500">Sincroniza tus eventos automáticamente</p>
-                    </div>
-                    <a href="{{ route('google.redirect') }}"
-                        class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">
-                        Conectar Google
-                    </a>
+            <div class="border-t border-slate-100 pt-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-800">Google Calendar</p>
+                    <p class="text-[11px] text-slate-500">Sincroniza tus eventos automáticamente</p>
                 </div>
-            @endif
+                <a href="{{ route('calendars.google.connect', $calendar) }}"
+                    class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">
+                    Conectar Google
+                </a>
+            </div>
         </div>
     </div>
 
@@ -688,9 +686,8 @@
                     this.processing = true;
                     const form = new FormData();
                     form.append('audio', blob, 'voice.webm');
-                    form.append('calendar_id', this.calendarId);
                     try {
-                        const res = await fetch('/voice/process', {
+                        const res = await fetch(`/calendars/${this.calendarId}/voice-entries`, {
                             method: 'POST',
                             headers: {
                                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -728,7 +725,7 @@
                     const form = new FormData();
                     form.append('file', file);
                     try {
-                        const res = await fetch(`/entries/${this.activeEntry.id}/media`, {
+                        const res = await fetch(`/entries/${this.activeEntry.id}/attachments`, {
                             method: 'POST',
                             headers: {
                                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,

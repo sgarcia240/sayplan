@@ -1,14 +1,16 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\VoiceEntryController;
-  use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CalendarSyncController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EntryController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VoiceEntryController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/ical/{token}/calendar.ics', [CalendarSyncController::class, 'feed'])->name('calendars.ical');
+
 Route::get('/', function () {
     return auth()->check()
         ? redirect()->route('dashboard')
@@ -26,8 +28,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/calendars/{calendar}/google/connect', [CalendarSyncController::class, 'redirectToGoogle'])->name('calendars.google.connect');
     Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
     Route::delete('/entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
-    Route::get('/admin/users', [App\Http\Controllers\AdminUserController::class, 'index'])->name('admin.users.index');
-Route::delete('/admin/users/{user}', [App\Http\Controllers\AdminUserController::class, 'destroy'])->name('admin.users.destroy');
-    });
+
+    Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+});
 
 require __DIR__.'/auth.php';
