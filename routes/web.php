@@ -31,6 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/calendars/{calendar}', [CalendarController::class, 'destroy'])->name('calendars.destroy');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+    Route::delete('/calendars/{calendar}/google/disconnect', [CalendarSyncController::class, 'disconnectGoogle'])
+    ->name('calendars.google.disconnect');
 });
 
 require __DIR__.'/auth.php';

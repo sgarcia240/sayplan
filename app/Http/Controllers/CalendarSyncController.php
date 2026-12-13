@@ -113,4 +113,18 @@ public function handleGoogleCallback(Request $request, GoogleCalendarService $go
 
     return redirect()->route('dashboard', ['calendar_id' => $calendarId]);
 }
+public function disconnectGoogle(Calendar $calendar)
+{
+    // Verifica que el usuario tiene permiso sobre el calendario (ajusta según tu lógica de roles/owner)
+    abort_unless($calendar->users()->where('user_id', auth()->id())->exists(), 403);
+
+    $calendar->update([
+        'google_access_token' => null,
+        'google_refresh_token' => null,
+        'google_token_expires_at' => null,
+        'google_calendar_id' => null,
+    ]);
+
+    return back()->with('status', 'Calendario de Google desconectado correctamente.');
+}
 }

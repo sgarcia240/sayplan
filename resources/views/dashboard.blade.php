@@ -20,8 +20,11 @@
 </head>
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
-    <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
+<!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
+        @php
+            $googleConnected = !empty($calendar->google_access_token) || !empty($calendar->google_refresh_token);
+        @endphp
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
 
             <!-- BLOQUE SUPERIOR EN MÓVIL (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
@@ -55,8 +58,8 @@
                 </div>
             </div>
 
-            <!-- BLOQUE DE ACCIONES + USUARIO EN ESCRITORIO -->
-            <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2">
+            <!-- BLOQUE DE ACCIONES + ESTADO GOOGLE + USUARIO EN ESCRITORIO -->
+            <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 flex-wrap">
                 <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
                     class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>➕</span><span>Nuevo</span>
@@ -86,6 +89,33 @@
                     <span>👥</span><span class="hidden sm:inline">Compartir</span>
                     <span class="hidden xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
                 </button>
+
+                <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
+                @if($googleConnected)
+                    <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
+                         title="Sincronizado con Google Calendar">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[11px] font-bold text-emerald-800 whitespace-nowrap">Google conectado</span>
+                        <form method="POST"
+                              action="{{ route('calendars.google.disconnect', $calendar) }}"
+                              onsubmit="return confirm('¿Seguro que quieres desconectar Google Calendar?');"
+                              class="inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="text-[11px] font-bold text-red-600 hover:text-white bg-white hover:bg-red-600 border border-red-200 px-2 py-0.5 rounded-full transition whitespace-nowrap">
+                                Desconectar
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    <a href="{{ route('calendars.google.connect', $calendar) }}"
+                       title="Conectar este calendario con Google Calendar"
+                       class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span>Conectar Google</span>
+                    </a>
+                @endif
 
                 <!-- Usuario visible en escritorio en la misma línea -->
                 <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
