@@ -319,8 +319,8 @@
 
                     <div class="grid grid-cols-3 gap-2" x-show="activeEntry.media && activeEntry.media.length">
                         <template x-for="media in (activeEntry.media || [])" :key="media.id">
-                            <a :href="media.original_url" target="_blank" class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                                <img :src="media.original_url" class="w-full h-full object-cover" alt="Adjunto">
+                            <a :href="media.original_url || media.url" target="_blank" class="block aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                                <img :src="media.original_url || media.url" class="w-full h-full object-cover" alt="Adjunto">
                             </a>
                         </template>
                     </div>
@@ -492,7 +492,8 @@
             const now = new Date();
             return {
                 tab: 'events',
-                entries: @json($entries),
+                events: @json($events),
+                notes: @json($notes),
                 calendarId: {{ $calendar->id }},
                 currentYear: now.getFullYear(),
                 currentMonth: now.getMonth(),
@@ -514,14 +515,6 @@
                 dismissTip() {
                     this.showTipBanner = false;
                     localStorage.setItem('sayplan_tip_dismissed', '1');
-                },
-
-                get events() {
-                    return this.entries.filter(e => e.type === 'event');
-                },
-
-                get notes() {
-                    return this.entries.filter(e => e.type !== 'event');
                 },
 
                 get monthLabel() {
@@ -639,6 +632,7 @@
                     if (!this.entryToDelete || this.deleting) return;
                     this.deleting = true;
                     const id = this.entryToDelete.id;
+                    const type = this.entryToDelete.type;
                     try {
                         const res = await fetch(`/entries/${id}`, {
                             method: 'DELETE',
@@ -648,7 +642,11 @@
                             }
                         });
                         if (res.ok) {
-                            this.entries = this.entries.filter(e => e.id !== id);
+                            if (type === 'event') {
+                                this.events = this.events.filter(e => e.id !== id);
+                            } else {
+                                this.notes = this.notes.filter(e => e.id !== id);
+                            }
                             if (this.activeEntry && this.activeEntry.id === id) {
                                 this.activeEntry = null;
                             }
@@ -697,9 +695,15 @@
                         });
                         if (res.ok) {
                             const data = await res.json();
-                            if (data.entry) {
-                                this.entries.unshift(data.entry);
-                                this.tab = data.entry.type === 'event' ? 'events' : 'notes';
+                            const created = data.entry || data;
+                            if (created && created.id) {
+                                if (created.type === 'event') {
+                                    this.events.unshift(created);
+                                    this.tab = 'events';
+                                } else {
+                                    this.notes.unshift(created);
+                                    this.tab = 'notes';
+                                }
                             }
                         }
                     } finally {
@@ -736,7 +740,11 @@
                         if (res.ok) {
                             const data = await res.json();
                             if (!this.activeEntry.media) this.activeEntry.media = [];
-                            this.activeEntry.media.push(data.media || data);
+                            this.activeEntry.media.push({
+                                id: data.id,
+                                original_url: data.url,
+                                url: data.url
+                            });
                         }
                     } finally {
                         this.uploadingFile = false;
@@ -760,7 +768,7 @@
                     if (res.ok) {
                         const data = await res.json();
                         if (!this.activeEntry.comments) this.activeEntry.comments = [];
-                        this.activeEntry.comments.push(data.comment || data);
+                        this.activeEntry.comments.push(data);
                     }
                 },
 
