@@ -23,18 +23,22 @@
     <!-- CABECERA -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-5 py-2.5">
         <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <!-- Selector de Calendario -->
+            <!-- Selector de Calendario + Botón Crear Calendario -->
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
                     </svg>
                 </div>
-                <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-base sm:text-lg text-slate-900 bg-transparent focus:outline-none max-w-[160px] sm:max-w-xs truncate">
+                <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-base sm:text-lg text-slate-900 bg-transparent focus:outline-none max-w-[140px] sm:max-w-xs truncate">
                     @foreach($calendars as $cal)
                         <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>{{ $cal->name }}</option>
                     @endforeach
                 </select>
+                <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
+                    class="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 shrink-0">
+                    <span>➕</span><span class="hidden sm:inline">Nuevo</span>
+                </button>
             </div>
 
             <!-- Acciones y Usuario Logueado -->
@@ -412,7 +416,48 @@
         </div>
     </div>
 
-    <!-- MODAL DE INVITACIÓN, UNIRSE, CREAR Y SINCRONIZAR -->
+    <!-- MODAL INDEPENDIENTE: CREAR NUEVO CALENDARIO -->
+    <div x-show="showCreateCalendar" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showCreateCalendar = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="font-display font-bold text-lg text-slate-900">➕ Crear nuevo calendario</h3>
+                    <p class="text-xs text-slate-500">Organiza tus planes por grupos (Familia, Trabajo, Viajes...)</p>
+                </div>
+                <button type="button" @click="showCreateCalendar = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <form method="POST" action="{{ route('calendars.store') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nombre del calendario</label>
+                    <input type="text" name="name" required autofocus placeholder="Ej. Familia, Trabajo, Viaje a Roma..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none">
+                </div>
+
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                    <div>
+                        <span class="block text-xs font-bold text-slate-700">Color identificativo</span>
+                        <span class="text-[11px] text-slate-500">Elige un color para distinguirlo</span>
+                    </div>
+                    <input type="color" name="color" value="#10B981" class="w-10 h-10 p-1 rounded-xl border border-slate-200 bg-white cursor-pointer">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" @click="showCreateCalendar = false"
+                        class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition">
+                        Crear calendario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE INVITACIÓN, UNIRSE Y SINCRONIZAR -->
     <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
         <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
@@ -459,21 +504,7 @@
                 </div>
             </form>
 
-            <!-- 3. Crear nuevo calendario -->
-            <form method="POST" action="{{ route('calendars.store') }}" class="space-y-2 border-t border-slate-100 pt-4">
-                @csrf
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Crear otro calendario (Familia, Trabajo...)</label>
-                <div class="flex gap-2">
-                    <input type="color" name="color" value="#10B981" class="w-11 h-10 p-1 rounded-xl border border-slate-200 cursor-pointer">
-                    <input type="text" name="name" required placeholder="Nombre del calendario..."
-                        class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-blue-600 outline-none">
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
-                        Crear
-                    </button>
-                </div>
-            </form>
-
-            <!-- 4. Sincronización externa (Google Calendar) -->
+            <!-- 3. Sincronización externa (Google Calendar) -->
             <div class="border-t border-slate-100 pt-4 flex items-center justify-between">
                 <div>
                     <p class="text-xs font-bold text-slate-800">Google Calendar</p>
@@ -507,6 +538,7 @@
                 deleting: false,
                 uploadingFile: false,
                 newComment: '',
+                showCreateCalendar: false,
                 showInvite: false,
                 showHelp: false,
                 copiedInvite: false,
