@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>SayPlan — {{ $calendar->name }}</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M16 23a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M16 19.75a3 3 0 01-3-3V8.5a3 3 0 116 0v8.25a3 3 0 01-3 3z'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#2563eb">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,6 +39,13 @@
 
             <!-- Acciones y Usuario Logueado -->
             <div class="flex items-center gap-2">
+                @if(config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
+                    <a href="{{ route('admin.users.index') }}" title="Gestionar usuarios"
+                        class="text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1">
+                        <span>🛡️</span><span class="hidden sm:inline">Usuarios</span>
+                    </a>
+                @endif
+
                 <button type="button" @click="showHelp = true" title="Cómo funciona SayPlan"
                     class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1">
                     <span>💡</span><span class="hidden sm:inline">Cómo funciona</span>
@@ -413,14 +420,13 @@
                 <button type="button" @click="showInvite = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
 
-            <!-- Cómo funciona invitar -->
+            <!-- 1. Invitar personas -->
             <div class="bg-blue-50/90 border border-blue-100 rounded-2xl p-4 space-y-3">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Invitar personas a "{{ $calendar->name }}"</p>
                     <p class="text-xs text-slate-600 mt-1">Cualquier persona con este código podrá ver y dictar eventos o listas en este espacio compartido:</p>
                 </div>
 
-                <!-- Pasos visuales claros -->
                 <ol class="text-xs text-slate-700 space-y-1.5 bg-white/70 rounded-xl p-3 border border-blue-100">
                     <li><strong>1.</strong> Copia el código de invitación de abajo.</li>
                     <li><strong>2.</strong> Envíalo por WhatsApp o email junto con <strong>{{ url('/') }}</strong>.</li>
@@ -467,103 +473,91 @@
                 </div>
             </form>
 
-            <!-- 4. Google Calendar OAuth por cuenta + iCal -->
-            <div class="space-y-3 border-t border-slate-100 pt-4">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Sincronizar con Google Calendar / Móvil</label>
-
-                <a href="{{ route('calendars.google.connect', $calendar) }}"
-                   class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs py-2.5 px-4 rounded-xl transition shadow-xs">
-                    <span>🔗 Conectar mi cuenta de Google Calendar</span>
-                </a>
-
-                <p class="text-[11px] text-slate-500 pt-1">O suscríbete mediante URL iCal en Apple Calendar / Outlook:</p>
-                <div class="flex gap-2">
-                    <input type="text" readonly value="{{ route('calendars.ical', $calendar->ical_token) }}"
-                        class="flex-1 bg-slate-50 text-xs text-slate-600 px-3 py-2 rounded-xl border border-slate-200 select-all">
-                    <button type="button"
-                        @click="navigator.clipboard.writeText('{{ route('calendars.ical', $calendar->ical_token) }}'); alert('Enlace iCal copiado')"
-                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
-                        Copiar URL
-                    </button>
+            <!-- 4. Sincronización externa (Google Calendar) -->
+            @if(Route::has('google.redirect'))
+                <div class="border-t border-slate-100 pt-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Google Calendar</p>
+                        <p class="text-[11px] text-slate-500">Sincroniza tus eventos automáticamente</p>
+                    </div>
+                    <a href="{{ route('google.redirect') }}"
+                        class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition">
+                        Conectar Google
+                    </a>
                 </div>
-            </div>
+            @endif
         </div>
     </div>
 
     <script>
         function sayPlanApp() {
             const now = new Date();
-            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
             return {
                 tab: 'events',
-                events: @json($events),
-                notes: @json($notes),
+                entries: @json($entries),
+                calendarId: {{ $calendar->id }},
+                currentYear: now.getFullYear(),
+                currentMonth: now.getMonth(),
+                selectedDate: null,
                 recording: false,
                 processing: false,
-                uploadingFile: false,
                 mediaRecorder: null,
                 audioChunks: [],
                 activeEntry: null,
                 entryToDelete: null,
                 deleting: false,
+                uploadingFile: false,
                 newComment: '',
                 showInvite: false,
                 showHelp: false,
                 copiedInvite: false,
-                showTipBanner: !localStorage.getItem('sayplan_hide_tip'),
-                viewYear: now.getFullYear(),
-                viewMonth: now.getMonth(),
-                selectedDate: todayStr,
+                showTipBanner: !localStorage.getItem('sayplan_tip_dismissed'),
 
                 dismissTip() {
                     this.showTipBanner = false;
-                    localStorage.setItem('sayplan_hide_tip', '1');
+                    localStorage.setItem('sayplan_tip_dismissed', '1');
                 },
 
-                copyInviteMessage() {
-                    const text = `Únete a mi calendario "{{ $calendar->name }}" en SayPlan:\n1. Entra en {{ url('/') }}\n2. Pulsa "Compartir" e introduce el código: {{ $calendar->invite_code }}`;
-                    navigator.clipboard.writeText(text);
-                    this.copiedInvite = true;
-                    setTimeout(() => this.copiedInvite = false, 2500);
+                get events() {
+                    return this.entries.filter(e => e.type === 'event');
+                },
+
+                get notes() {
+                    return this.entries.filter(e => e.type !== 'event');
                 },
 
                 get monthLabel() {
-                    return new Date(this.viewYear, this.viewMonth, 1).toLocaleDateString('es-ES', {
-                        month: 'long',
-                        year: 'numeric'
-                    });
+                    return new Date(this.currentYear, this.currentMonth, 1)
+                        .toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
                 },
 
                 get selectedDateLabel() {
                     if (!this.selectedDate) {
-                        return `Todos los planes de ${this.monthLabel}`;
+                        return 'Planes de ' + this.monthLabel;
                     }
                     const [y, m, d] = this.selectedDate.split('-').map(Number);
                     return new Date(y, m - 1, d).toLocaleDateString('es-ES', {
-                        weekday: 'long',
-                        day: 'numeric',
-                        month: 'long'
+                        weekday: 'long', day: 'numeric', month: 'long'
                     });
                 },
 
                 get calendarDays() {
-                    const firstDay = new Date(this.viewYear, this.viewMonth, 1);
-                    const lastDay = new Date(this.viewYear, this.viewMonth + 1, 0);
+                    const firstDay = new Date(this.currentYear, this.currentMonth, 1);
                     const startOffset = (firstDay.getDay() + 6) % 7;
-                    const totalDays = lastDay.getDate();
-                    const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
-
+                    const startDate = new Date(this.currentYear, this.currentMonth, 1 - startOffset);
+                    const todayStr = this.toDateStr(new Date());
                     const days = [];
-                    for (let i = 0; i < totalCells; i++) {
-                        const d = new Date(this.viewYear, this.viewMonth, 1 - startOffset + i);
-                        const dateStr = this.toDateKey(d);
+
+                    for (let i = 0; i < 42; i++) {
+                        const d = new Date(startDate);
+                        d.setDate(startDate.getDate() + i);
+                        const dateStr = this.toDateStr(d);
                         days.push({
                             day: d.getDate(),
-                            dateStr: dateStr,
-                            inMonth: d.getMonth() === this.viewMonth,
+                            dateStr,
+                            inMonth: d.getMonth() === this.currentMonth,
                             isToday: dateStr === todayStr,
-                            events: this.events.filter(ev => ev.starts_at && this.toDateKey(new Date(ev.starts_at)) === dateStr)
+                            events: this.events.filter(e => e.starts_at && e.starts_at.slice(0, 10) === dateStr)
                         });
                     }
                     return days;
@@ -571,110 +565,72 @@
 
                 get filteredEvents() {
                     if (this.selectedDate) {
-                        return this.events.filter(ev => ev.starts_at && this.toDateKey(new Date(ev.starts_at)) === this.selectedDate);
+                        return this.events.filter(e => e.starts_at && e.starts_at.slice(0, 10) === this.selectedDate);
                     }
-                    return this.events.filter(ev => {
-                        if (!ev.starts_at) return false;
-                        const d = new Date(ev.starts_at);
-                        return d.getFullYear() === this.viewYear && d.getMonth() === this.viewMonth;
-                    });
+                    const prefix = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}`;
+                    return this.events.filter(e => e.starts_at && e.starts_at.startsWith(prefix));
                 },
 
-                toDateKey(dateObj) {
-                    return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+                toDateStr(d) {
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                 },
 
                 selectDate(dateStr) {
-                    this.selectedDate = (this.selectedDate === dateStr) ? null : dateStr;
-                    const [y, m] = dateStr.split('-').map(Number);
-                    this.viewYear = y;
-                    this.viewMonth = m - 1;
+                    this.selectedDate = this.selectedDate === dateStr ? null : dateStr;
                 },
 
                 prevMonth() {
-                    if (this.viewMonth === 0) {
-                        this.viewMonth = 11;
-                        this.viewYear--;
+                    if (this.currentMonth === 0) {
+                        this.currentMonth = 11;
+                        this.currentYear--;
                     } else {
-                        this.viewMonth--;
+                        this.currentMonth--;
                     }
                     this.selectedDate = null;
                 },
 
                 nextMonth() {
-                    if (this.viewMonth === 11) {
-                        this.viewMonth = 0;
-                        this.viewYear++;
+                    if (this.currentMonth === 11) {
+                        this.currentMonth = 0;
+                        this.currentYear++;
                     } else {
-                        this.viewMonth++;
+                        this.currentMonth++;
                     }
                     this.selectedDate = null;
                 },
 
                 goToday() {
                     const t = new Date();
-                    this.viewYear = t.getFullYear();
-                    this.viewMonth = t.getMonth();
-                    this.selectedDate = this.toDateKey(t);
+                    this.currentYear = t.getFullYear();
+                    this.currentMonth = t.getMonth();
+                    this.selectedDate = this.toDateStr(t);
                 },
 
-                async toggleRecording() {
-                    if (!this.recording) {
-                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                        this.mediaRecorder = new MediaRecorder(stream);
-                        this.audioChunks = [];
-                        this.mediaRecorder.ondataavailable = e => this.audioChunks.push(e.data);
-                        this.mediaRecorder.onstop = () => this.sendAudio();
-                        this.mediaRecorder.start();
-                        this.recording = true;
-                    } else {
-                        this.mediaRecorder.stop();
-                        this.mediaRecorder.stream.getTracks().forEach(t => t.stop());
-                        this.recording = false;
+                formatDate(entry) {
+                    if (!entry.starts_at) return '';
+                    const d = new Date(entry.starts_at);
+                    if (entry.is_all_day) {
+                        return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
                     }
+                    return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 },
 
-                async sendAudio() {
-                    this.processing = true;
-                    const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
-                    const formData = new FormData();
-                    formData.append('audio', blob, 'nota.webm');
-                    formData.append('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+                googleCalendarUrl(entry) {
+                    const start = new Date(entry.starts_at);
+                    const end = entry.ends_at ? new Date(entry.ends_at) : new Date(start.getTime() + 3600000);
+                    const fmt = d => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                    const params = new URLSearchParams({
+                        action: 'TEMPLATE',
+                        text: entry.title,
+                        dates: `${fmt(start)}/${fmt(end)}`,
+                        details: entry.raw_transcription || '',
+                        location: entry.location || ''
+                    });
+                    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+                },
 
-                    try {
-                        const res = await fetch('{{ route("calendars.voice-entries.store", $calendar) }}', {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                            },
-                            body: formData
-                        });
-                        const data = await res.json();
-
-                        if (!res.ok) {
-                            alert('Error del servidor: ' + (data.message || JSON.stringify(data)));
-                            return;
-                        }
-
-                        if (data.entry.type === 'event') {
-                            this.events.unshift(data.entry);
-                            this.tab = 'events';
-                            if (data.entry.starts_at) {
-                                const evDate = new Date(data.entry.starts_at);
-                                this.viewYear = evDate.getFullYear();
-                                this.viewMonth = evDate.getMonth();
-                                this.selectedDate = this.toDateKey(evDate);
-                            }
-                        } else {
-                            this.notes.unshift(data.entry);
-                            this.tab = 'notes';
-                        }
-                    } catch (e) {
-                        alert('Error de red o JSON: ' + e.message);
-                    } finally {
-                        this.processing = false;
-                    }
+                openEntry(entry) {
+                    this.activeEntry = entry;
                 },
 
                 askDelete(entry) {
@@ -682,86 +638,109 @@
                 },
 
                 async confirmDelete() {
-                    if (!this.entryToDelete) return;
+                    if (!this.entryToDelete || this.deleting) return;
                     this.deleting = true;
-                    const targetId = this.entryToDelete.id;
-
+                    const id = this.entryToDelete.id;
                     try {
-                        const res = await fetch(`/entries/${targetId}`, {
+                        const res = await fetch(`/entries/${id}`, {
                             method: 'DELETE',
                             headers: {
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json'
                             }
                         });
-
-                        if (!res.ok) {
-                            alert('No se pudo eliminar el registro.');
-                            return;
+                        if (res.ok) {
+                            this.entries = this.entries.filter(e => e.id !== id);
+                            if (this.activeEntry && this.activeEntry.id === id) {
+                                this.activeEntry = null;
+                            }
+                            this.entryToDelete = null;
                         }
-
-                        this.events = this.events.filter(e => e.id !== targetId);
-                        this.notes = this.notes.filter(n => n.id !== targetId);
-
-                        if (this.activeEntry && this.activeEntry.id === targetId) {
-                            this.activeEntry = null;
-                        }
-                        this.entryToDelete = null;
-                    } catch (e) {
-                        alert('Error de red al eliminar: ' + e.message);
                     } finally {
                         this.deleting = false;
                     }
                 },
 
+                async toggleRecording() {
+                    if (this.recording) {
+                        this.mediaRecorder.stop();
+                        this.recording = false;
+                        return;
+                    }
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        this.audioChunks = [];
+                        this.mediaRecorder = new MediaRecorder(stream);
+                        this.mediaRecorder.ondataavailable = e => this.audioChunks.push(e.data);
+                        this.mediaRecorder.onstop = async () => {
+                            stream.getTracks().forEach(t => t.stop());
+                            const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                            await this.sendAudio(blob);
+                        };
+                        this.mediaRecorder.start();
+                        this.recording = true;
+                    } catch (err) {
+                        alert('No se pudo acceder al micrófono. Revisa los permisos del navegador.');
+                    }
+                },
+
+                async sendAudio(blob) {
+                    this.processing = true;
+                    const form = new FormData();
+                    form.append('audio', blob, 'voice.webm');
+                    form.append('calendar_id', this.calendarId);
+                    try {
+                        const res = await fetch('/voice/process', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json'
+                            },
+                            body: form
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.entry) {
+                                this.entries.unshift(data.entry);
+                                this.tab = data.entry.type === 'event' ? 'events' : 'notes';
+                            }
+                        }
+                    } finally {
+                        this.processing = false;
+                    }
+                },
+
                 async toggleItem(item) {
-                    const res = await fetch(`/entry-items/${item.id}/toggle`, {
+                    item.is_done = !item.is_done;
+                    await fetch(`/entry-items/${item.id}/toggle`, {
                         method: 'PATCH',
-                        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        }
                     });
-                    const data = await res.json();
-                    item.is_done = data.is_done;
-                },
-
-                openEntry(entry) {
-                    this.activeEntry = entry;
-                },
-
-                googleCalendarUrl(entry) {
-                    if (!entry || !entry.starts_at) return '#';
-                    const start = new Date(entry.starts_at);
-                    const end = entry.ends_at ? new Date(entry.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
-                    const fmt = d => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-
-                    const params = new URLSearchParams({
-                        action: 'TEMPLATE',
-                        text: entry.title,
-                        dates: `${fmt(start)}/${fmt(end)}`,
-                        details: entry.content || entry.raw_transcription || 'Creado con SayPlan',
-                        location: entry.location || ''
-                    });
-                    return `https://calendar.google.com/calendar/render?${params.toString()}`;
                 },
 
                 async uploadAttachment(event) {
                     const file = event.target.files[0];
                     if (!file || !this.activeEntry) return;
                     this.uploadingFile = true;
-
-                    const formData = new FormData();
-                    formData.append('file', file);
-
+                    const form = new FormData();
+                    form.append('file', file);
                     try {
-                        const res = await fetch(`/entries/${this.activeEntry.id}/attachments`, {
+                        const res = await fetch(`/entries/${this.activeEntry.id}/media`, {
                             method: 'POST',
-                            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-                            body: formData
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json'
+                            },
+                            body: form
                         });
-                        const media = await res.json();
-                        this.activeEntry.media = this.activeEntry.media || [];
-                        this.activeEntry.media.push(media);
-                    } catch (e) {
-                        alert('Error al subir la foto: ' + e.message);
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (!this.activeEntry.media) this.activeEntry.media = [];
+                            this.activeEntry.media.push(data.media || data);
+                        }
                     } finally {
                         this.uploadingFile = false;
                         event.target.value = '';
@@ -769,34 +748,32 @@
                 },
 
                 async sendComment() {
-                    if (!this.newComment.trim()) return;
+                    if (!this.newComment.trim() || !this.activeEntry) return;
+                    const body = this.newComment;
+                    this.newComment = '';
                     const res = await fetch(`/entries/${this.activeEntry.id}/comments`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
                         },
-                        body: JSON.stringify({ body: this.newComment })
+                        body: JSON.stringify({ body })
                     });
-                    const comment = await res.json();
-                    this.activeEntry.comments = this.activeEntry.comments || [];
-                    this.activeEntry.comments.push(comment);
-                    this.newComment = '';
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (!this.activeEntry.comments) this.activeEntry.comments = [];
+                        this.activeEntry.comments.push(data.comment || data);
+                    }
                 },
 
-                formatDate(entry) {
-                    if (!entry || !entry.starts_at) return 'Sin fecha';
-                    const date = new Date(entry.starts_at);
-                    if (entry.is_all_day) {
-                        return date.toLocaleDateString('es-ES', {
-                            weekday: 'short', day: 'numeric', month: 'short'
-                        });
-                    }
-                    return date.toLocaleString('es-ES', {
-                        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-                    });
+                copyInviteMessage() {
+                    const msg = `Únete a nuestro calendario "{{ $calendar->name }}" en SayPlan: {{ url('/') }}\nCódigo de invitación: {{ $calendar->invite_code }}`;
+                    navigator.clipboard.writeText(msg);
+                    this.copiedInvite = true;
+                    setTimeout(() => this.copiedInvite = false, 2500);
                 }
-            }
+            };
         }
     </script>
 </body>
