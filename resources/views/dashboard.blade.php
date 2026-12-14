@@ -322,14 +322,14 @@
 
                 <!-- Comentarios visibles directamente en la tarjeta -->
                 <div x-show="entry.comments && entry.comments.length" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5" @click.stop>
-                    <template x-for="comment in (activeEntry?.comments || [])" :key="comment.id">
+                    <template x-for="comment in (entry.comments || [])" :key="comment.id">
                         <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
                             <div>
                                 <span class="font-semibold text-slate-900" x-text="(comment.author?.name || 'Usuario') + ':'"></span>
                                 <span class="text-slate-700" x-text="comment.body"></span>
                             </div>
                             <button type="button"
-                                @click="deleteComment(activeEntry, comment.id)"
+                                @click="deleteComment(entry, comment.id)"
                                 title="Eliminar comentario"
                                 class="text-slate-400 hover:text-red-600 font-bold leading-none px-1 shrink-0 transition">
                                 &times;
