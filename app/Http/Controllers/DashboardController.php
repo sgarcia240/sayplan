@@ -6,6 +6,7 @@ use App\Models\Calendar;
 use App\Models\Entry;
 use App\Models\EntryItem;
 use Illuminate\Http\Request;
+use App\Models\Comment;
 
 class DashboardController extends Controller
 {
@@ -77,5 +78,17 @@ class DashboardController extends Controller
         ]);
 
         return response()->json($comment->load('author'));
+    }
+    public function destroyComment(Request $request, Comment $comment)
+    {
+        $entry = $comment->entry;
+        abort_unless(
+            $entry && $entry->calendar->members()->where('user_id', $request->user()->id)->exists(),
+            403
+        );
+
+        $comment->delete();
+
+        return response()->json(['deleted' => true]);
     }
 }

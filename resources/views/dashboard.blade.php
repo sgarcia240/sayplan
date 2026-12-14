@@ -320,6 +320,24 @@
                     </template>
                 </ul>
 
+                <!-- Comentarios visibles directamente en la tarjeta -->
+                <div x-show="entry.comments && entry.comments.length" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5" @click.stop>
+                    <template x-for="comment in (activeEntry?.comments || [])" :key="comment.id">
+                        <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
+                            <div>
+                                <span class="font-semibold text-slate-900" x-text="(comment.author?.name || 'Usuario') + ':'"></span>
+                                <span class="text-slate-700" x-text="comment.body"></span>
+                            </div>
+                            <button type="button"
+                                @click="deleteComment(activeEntry, comment.id)"
+                                title="Eliminar comentario"
+                                class="text-slate-400 hover:text-red-600 font-bold leading-none px-1 shrink-0 transition">
+                                &times;
+                            </button>
+                        </div>
+                    </template>
+                </div>
+
                 <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
                     <span class="font-medium" :style="`color: ${calendarColor}`">+ Añadir foto / PDF / comentar</span>
                     <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
@@ -1056,6 +1074,21 @@
                         const data = await res.json();
                         if (!this.activeEntry.comments) this.activeEntry.comments = [];
                         this.activeEntry.comments.push(data);
+                    }
+                },
+                async deleteComment(entry, commentId) {
+                    const res = await fetch(`/comments/${commentId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json'
+                        }
+                    });
+                    if (res.ok) {
+                        entry.comments = (entry.comments || []).filter(c => c.id !== commentId);
+                        if (this.activeEntry && this.activeEntry.id === entry.id) {
+                            this.activeEntry = { ...entry };
+                        }
                     }
                 },
 
