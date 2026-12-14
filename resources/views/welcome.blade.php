@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SayPlan — Tu agenda compartida por voz</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M16 23a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M16 19.75a3 3 0 01-3-3V8.5a3 3 0 116 0v8.25a3 3 0 01-3 3z'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#2563eb">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- PWA Meta Tags -->
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#2563EB">
     <meta name="mobile-web-app-capable" content="yes">
@@ -18,13 +19,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="SayPlan">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+    <!-- Open Graph (Vista previa al compartir por WhatsApp / Telegram) -->
+    <meta property="og:title" content="SayPlan — Tu agenda y listas compartidas por voz">
+    <meta property="og:description" content="Dilo en voz alta y ya está agendado. Crea eventos, listas de compra y avisos para tu familia o pareja en 3 segundos.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:image" content="{{ asset('icons/icon-512.png') }}">
+
     <style>
         body { font-family: 'Inter', sans-serif; }
         h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased" x-data="{ mode: '{{ $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}' }">
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased"
+      x-data="{ mode: '{{ request('code') || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}' }">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
         
@@ -174,7 +184,7 @@
 
                     <div>
                         <label for="reg_access_code" class="block text-sm font-medium text-slate-700 mb-1.5">Código de invitación a SayPlan</label>
-                        <input id="reg_access_code" type="text" name="access_code" value="{{ old('access_code') }}" required
+                        <input id="reg_access_code" type="text" name="access_code" value="{{ old('access_code', request('code')) }}" required
                             placeholder="Introduce el código privado"
                             class="w-full px-4 py-3 rounded-xl border border-amber-300 bg-amber-50/40 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
@@ -217,5 +227,12 @@
         </div>
     </div>
 
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js');
+            });
+        }
+    </script>
 </body>
 </html>
