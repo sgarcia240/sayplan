@@ -12,6 +12,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#2563EB">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="SayPlan">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <style>
         body { font-family: 'Inter', sans-serif; }
         h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -46,6 +53,17 @@
                         @endforeach
                     </select>
                 </div>
+                <button type="button"
+                    x-show="canInstallPwa"
+                    x-cloak
+                    @click="triggerInstallPwa()"
+                    title="Instalar SayPlan en el móvil"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Instalar app</span>
+                </button>
 
                 <!-- Usuario solo visible aquí en móvil para no saturar la fila de botones -->
                 <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
@@ -140,6 +158,19 @@
 
         </div>
     </header>
+        <!-- Guía rápida para instalar en iOS -->
+    <div x-show="showIosInstallHelp" x-cloak class="max-w-3xl mx-auto px-4 mt-2">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-xs text-slate-700 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+                <p class="font-semibold text-blue-900">Instala SayPlan en tu iPhone o iPad:</p>
+                <p>1. Pulsa el icono <strong>Compartir</strong> <span class="inline-block px-1.5 py-0.5 bg-white rounded border border-blue-200 font-mono text-[11px]">⎋</span> en la barra inferior de Safari.</p>
+                <p>2. Desliza hacia abajo y elige <strong>"Añadir a pantalla de inicio"</strong>.</p>
+            </div>
+            <button type="button" @click="showIosInstallHelp = false" class="text-slate-400 hover:text-slate-600 font-bold text-base leading-none px-1">
+                &times;
+            </button>
+        </div>
+    </div>
 
     <!-- BANNER DE INSTRUCCIÓN RÁPIDA (CERRABLE) -->
     <div x-show="showTipBanner" x-cloak class="max-w-3xl mx-auto px-4 pt-3">
@@ -769,10 +800,52 @@
                 editingEntry: null,
                 editForm: { title: '', starts_at: '', ends_at: '', location: '', content: '', is_all_day: false },
                 savingEdit: false,
+                deferredInstallPrompt: null,
+                canInstallPwa: false,
+                isIosDevice: false,
+                showIosInstallHelp: false,
+                init() {        
+
+                    // Detectar si ya está instalada como app (standalone)
+                    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+                    if (!isStandalone) {
+                        // Detectar iOS (iPhone / iPad)
+                        this.isIosDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+                        if (this.isIosDevice) {
+                            this.canInstallPwa = true;
+                        }
+
+                        // Detectar Android / Chrome instalable
+                        window.addEventListener('beforeinstallprompt', (e) => {
+                            e.preventDefault();
+                            this.deferredInstallPrompt = e;
+                            this.canInstallPwa = true;
+                        });
+
+                        window.addEventListener('appinstalled', () => {
+                            this.canInstallPwa = false;
+                            this.deferredInstallPrompt = null;
+                            this.showIosInstallHelp = false;
+                        });
+                    }
+                },
 
                 dismissTip() {
                     this.showTipBanner = false;
                     localStorage.setItem('sayplan_tip_dismissed', '1');
+                },
+                async triggerInstallPwa() {
+                    if (this.deferredInstallPrompt) {
+                        this.deferredInstallPrompt.prompt();
+                        const { outcome } = await this.deferredInstallPrompt.userChoice;
+                        if (outcome === 'accepted') {
+                            this.canInstallPwa = false;
+                        }
+                        this.deferredInstallPrompt = null;
+                    } else if (this.isIosDevice) {
+                        this.showIosInstallHelp = !this.showIosInstallHelp;
+                    }
                 },
 
                 get monthLabel() {
@@ -1177,6 +1250,13 @@
                     }
                 },
             };
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js');
+            });
         }
     </script>
 </body>
