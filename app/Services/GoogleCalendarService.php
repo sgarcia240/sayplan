@@ -21,7 +21,6 @@ class GoogleCalendarService
         $client->setAccessType('offline');
         $client->setPrompt('select_account consent');
 
-        // Evita error de certificado SSL en local con WAMP
         if (app()->environment('local')) {
             $client->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
         }
@@ -33,7 +32,6 @@ class GoogleCalendarService
     {
         $client = $this->getClient();
 
-        // Calculamos 'created' real para que isAccessTokenExpired() funcione correctamente
         $expiresAt = $connection->expires_at ? $connection->expires_at->timestamp : (time() - 60);
         $created = $expiresAt - 3600;
 
@@ -46,13 +44,13 @@ class GoogleCalendarService
 
         if ($client->isAccessTokenExpired()) {
             if (! $connection->refresh_token) {
-                throw new \RuntimeException('El token de Google ha caducado y no hay refresh_token. Desconecta y vuelve a conectar Google Calendar.');
+                throw new \RuntimeException('Token caducado sin refresh_token.');
             }
 
             $newToken = $client->fetchAccessTokenWithRefreshToken($connection->refresh_token);
 
             if (isset($newToken['error'])) {
-                throw new \RuntimeException('Error refrescando token de Google: ' . ($newToken['error_description'] ?? $newToken['error']));
+                throw new \RuntimeException('Error refrescando token: ' . ($newToken['error_description'] ?? $newToken['error']));
             }
 
             if (isset($newToken['access_token'])) {
@@ -117,8 +115,7 @@ class GoogleCalendarService
 
                 $created = $service->events->insert($connection->external_calendar_id ?: 'primary', $googleEvent);
 
-              if ((int) $connection->user_id === (int) $entry->user_id || ! $entry->external_event_id) {
-                    
+                if ((int) $connection->user_id === (int) $entry->user_id || ! $entry->external_event_id) {
                     $entry->update([
                         'external_event_id' => $created->getId(),
                         'external_provider' => 'google',
@@ -128,57 +125,60 @@ class GoogleCalendarService
                 Log::info('Evento sincronizado con Google Calendar', [
                     'entry_id' => $entry->id,
                     'google_event_id' => $created->getId(),
-                    'user_id' => $connection->user_id,
                 ]);
             } catch (\Throwable $e) {
                 Log::error('Fallo al subir evento a Google Calendar: ' . $e->getMessage(), [
                     'entry_id' => $entry->id,
                     'connection_id' => $connection->id,
                 ]);
-                report($e);
             }
         }
     }
 
     public function deleteEntryFromConnectedMembers(Entry $entry): void
-{
-    if (! $entry->external_event_id || $entry->external_provider !== 'google') {
-        \Illuminate\Support\Facades\Log::warning('Borrado omitido en Google: sin external_event_id', [
-            'entry_id' => $entry->id,
-            'external_event_id' => $entry->external_event_id,
-            'external_provider' => $entry->external_provider,
-        ]);
-        return;
-    }
+    {
+        if (! $entry->external_event_id || $entry->external_provider !== 'google') {
+            Log::warning('Borrado omitido en Google: entrada sin external_event_id', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+                'external_provider' => $entry->external_provider,
+            ]);
+            return;
+        }
 
-    $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
-        ->where('user_id', $entry->user_id)
-        ->where('provider', 'google')
-        ->first()
-        ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-            ->where('user_id', auth()->id())
+        $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
+            ->where('user_id', $entry->user_id)
             ->where('provider', 'google')
             ->first()
-        ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-            ->where('provider', 'google')
-            ->first();
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('user_id', auth()->id())
+                ->where('provider', 'google')
+                ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('provider', 'google')
+                ->first();
 
-    if (! $connection) {
-        \Illuminate\Support\Facades\Log::warning('Borrado omitido en Google: sin CalendarConnection', [
-            'entry_id' => $entry->id,
-        ]);
-        return;
-    }
+        if (! $connection) {
+            Log::warning('Borrado omitido en Google: sin CalendarConnection activa', [
+                'entry_id' => $entry->id,
+            ]);
+            return;
+        }
 
-    try {
-        $client = $this->buildAuthorizedClient($connection);
-        $service = new GoogleCalendar($client);
-        $service->events->delete($connection->external_calendar_id ?: 'primary', $entry->external_event_id);
-    } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('Fallo al eliminar en Google Calendar: ' . $e->getMessage(), [
-            'entry_id' => $entry->id,
-            'external_event_id' => $entry->external_event_id,
-        ]);
+        try {
+            $client = $this->buildAuthorizedClient($connection);
+            $service = new GoogleCalendar($client);
+            $service->events->delete($connection->external_calendar_id ?: 'primary', $entry->external_event_id);
+
+            Log::info('Evento eliminado de Google Calendar', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Fallo al eliminar evento en Google Calendar: ' . $e->getMessage(), [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
+        }
     }
-}
 }
