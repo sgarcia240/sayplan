@@ -810,22 +810,28 @@
                     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
                     if (!isStandalone) {
-                        // Detectar iOS (iPhone / iPad)
-                        this.isIosDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+                        // Detecta iPhone, iPad (incluyendo iPadOS que se identifica como MacIntel táctil)
+                        const ua = window.navigator.userAgent;
+                        this.isIosDevice = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
                         if (this.isIosDevice) {
                             this.canInstallPwa = true;
                         }
 
-                        // Detectar Android / Chrome instalable
-                        window.addEventListener('beforeinstallprompt', (e) => {
-                            e.preventDefault();
-                            this.deferredInstallPrompt = e;
+                        if (window.__deferredInstallPrompt) {
+                            this.deferredInstallPrompt = window.__deferredInstallPrompt;
+                            this.canInstallPwa = true;
+                        }
+
+                        window.addEventListener('pwa-install-available', () => {
+                            this.deferredInstallPrompt = window.__deferredInstallPrompt;
                             this.canInstallPwa = true;
                         });
 
                         window.addEventListener('appinstalled', () => {
                             this.canInstallPwa = false;
                             this.deferredInstallPrompt = null;
+                            window.__deferredInstallPrompt = null;
                             this.showIosInstallHelp = false;
                         });
                     }
