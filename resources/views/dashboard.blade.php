@@ -964,7 +964,7 @@
                     navigator.clipboard.writeText(msg);
                     this.copiedInvite = true;
                     setTimeout(() => this.copiedInvite = false, 2500);
-                }
+                },
                 openEdit(entry) {
                     this.editingEntry = entry;
                     const toLocalInput = (iso) => {
