@@ -131,6 +131,18 @@ class VoiceEntryController extends Controller
                         }
                     }
                 }
+                // Si es una lista y se dictaron elementos para quitar, los eliminamos por coincidencia
+                if ($entry->type === 'task' && ! empty($data['remove_items']) && is_array($data['remove_items'])) {
+                    foreach ($data['remove_items'] as $removeText) {
+                        $cleanRemove = mb_strtolower(trim((string) $removeText));
+                        if ($cleanRemove !== '') {
+                            $entry->items()
+                                ->get()
+                                ->filter(fn ($item) => str_contains(mb_strtolower($item->text), $cleanRemove) || str_contains($cleanRemove, mb_strtolower($item->text)))
+                                ->each(fn ($item) => $item->delete());
+                        }
+                    }
+                }
 
                 try {
                     if ($entry->external_event_id && $entry->external_provider === 'google') {
