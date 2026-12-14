@@ -103,6 +103,60 @@ class VoiceEntryController extends Controller
                 ], 200);
             }
         }
+        // Contexto de entradas recientes y próximas para detectar si el usuario quiere editar o borrar una existente
+        $existingEvents = $calendar->entries()
+            ->where(function ($q) {
+                $q->where('starts_at', '>=', now()->subDay())
+                  ->orWhereNull('starts_at');
+            })
+            ->orderBy('starts_at')
+            ->limit(40)
+            ->get(['id', 'type', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
+            ->map(fn ($e) => [
+                'id' => $e->id,
+                'type' => $e->type,
+                'title' => $e->title,
+                'starts_at' => $e->starts_at?->timezone($tz)->format('Y-m-d H:i'),
+                'ends_at' => $e->ends_at?->timezone($tz)->format('Y-m-d H:i'),
+                'location' => $e->location,
+                'is_all_day' => (bool) $e->is_all_day,
+            ])
+            ->values()
+            ->all();
+
+        $data = $processor->processAudio(
+            $request->file('audio'),
+            $tz,
+            $existingEvents
+        );
+
+        // 0. RAMA DE BORRADO POR VOZ (action === 'delete')
+        if (($data['action'] ?? '') === 'delete' && ! empty($data['target_entry_id'])) {
+            $entry = $calendar->entries()->find($data['target_entry_id']);
+
+            if ($entry) {
+                $deletedId = $entry->id;
+
+                try {
+                    if ($entry->external_event_id && $entry->external_provider === 'google') {
+                        $googleSync->deleteEntryFromConnectedMembers($entry);
+                    }
+                } catch (Throwable $e) {
+                    Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
+                        'entry_id' => $entry->id,
+                        'calendar_id' => $calendar->id,
+                    ]);
+                }
+
+                $entry->delete();
+
+                return response()->json([
+                    'action' => 'deleted',
+                    'message' => 'Entrada eliminada por voz',
+                    'deleted_entry_id' => $deletedId,
+                ], 200);
+            }
+        }
 
         // 2. RAMA DE CREACIÓN POR VOZ (action === 'create')
         $startsAt = ! empty($data['starts_at'])

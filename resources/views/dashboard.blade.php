@@ -936,11 +936,21 @@
 
                         if (res.ok) {
                             const data = await res.json();
+
+                            if (data.action === 'deleted' && data.deleted_entry_id) {
+                                const deletedId = Number(data.deleted_entry_id);
+                                this.events = this.events.filter(e => e.id !== deletedId);
+                                this.notes = this.notes.filter(n => n.id !== deletedId);
+                                if (this.activeEntry && this.activeEntry.id === deletedId) {
+                                    this.activeEntry = null;
+                                }
+                                return;
+                            }
+
                             const entry = data.entry || data;
 
                             if (entry && entry.id) {
                                 if (data.action === 'updated') {
-                                    // Actualiza el elemento existente en el array reactivo sin duplicarlo
                                     const eventIdx = this.events.findIndex(e => e.id === entry.id);
                                     if (eventIdx !== -1) {
                                         this.events.splice(eventIdx, 1, entry);
@@ -955,7 +965,6 @@
 
                                     this.tab = entry.type === 'event' ? 'events' : 'notes';
                                 } else {
-                                    // Creación normal
                                     if (entry.type === 'event') {
                                         this.events.unshift(entry);
                                         this.tab = 'events';

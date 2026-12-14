@@ -30,7 +30,7 @@ Eventos actuales en el calendario del usuario:
 Escucha el audio adjunto, transcríbelo literalmente y extrae la acción correspondiente.
 Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 {
-  \"action\": \"create\" | \"update\",
+  \"action\": \"create\" | \"update\" | \"delete\",
   \"target_entry_id\": 123 | null,
   \"raw_transcription\": \"Transcripción literal exacta de lo que dice el usuario\",
   \"type\": \"event\" | \"task\" | \"note\",
@@ -43,8 +43,9 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
   \"items\": [\"item 1\", \"item 2\"]
 }
 
-Reglas estrictas para crear vs editar:
+Reglas estrictas para crear vs editar vs eliminar:
 - Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de eventos actuales SOLO cuando el usuario pida explícitamente cambiar, mover, retrasar, adelantar, renombrar o añadir ubicación/detalles a un evento que ya existe en esa lista (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves', 'pon ubicación calle Mayor a la cena').
+- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de entradas actuales SOLO cuando el usuario pida explícitamente borrar, eliminar, quitar, anular o cancelar un evento, tarea o lista que ya existe en esa lista (ej. 'borra la reunión de mañana a las 6', 'cancela el dentista del jueves', 'elimina la lista de la compra').
 - Cuando sea \"update\":
   * Conserva sin cambios los campos previos del evento (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar.
   * Si el usuario cambia la hora de inicio y el evento ya tenía 'ends_at', desplaza también 'ends_at' manteniendo la misma duración.
