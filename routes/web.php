@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
     ->name('calendars.google.disconnect');
     Route::patch('/entries/{entry}', [EntryController::class, 'update'])->name('entries.update');
     Route::delete('/comments/{comment}', [DashboardController::class, 'destroyComment'])->name('comments.destroy');
+    Route::post('/calendars/{calendar}/google/pull', [CalendarSyncController::class, 'pullGoogle'])
+    ->name('calendars.google.pull');
 });
 
 require __DIR__.'/auth.php';

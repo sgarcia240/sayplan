@@ -810,6 +810,12 @@
                 canInstallPwa: false,
                 isIosDevice: false,
                 showIosInstallHelp: false,
+                savingEdit: false,
+                isSyncingGoogle: false,
+                deferredInstallPrompt: null,
+                canInstallPwa: false,
+                isIosDevice: false,
+                showIosInstallHelp: false,
                 init() {        
                     // Detectar si ya está instalada como app (standalone)
                     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -841,7 +847,44 @@
                             this.showIosInstallHelp = false;
                         });
                     }
-                },                
+
+                    // Sincronizar cambios desde Google Calendar al abrir y cada 45 segundos
+                    this.pullGoogleChanges();
+                    setInterval(() => {
+                        if (document.visibilityState === 'visible') {
+                            this.pullGoogleChanges();
+                        }
+                    }, 45000);
+                },
+
+                async pullGoogleChanges() {
+                    if (!this.calendarId || this.isSyncingGoogle) return;
+                    this.isSyncingGoogle = true;
+                    try {
+                        const res = await fetch(`/calendars/${this.calendarId}/google/pull`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.changes > 0 && Array.isArray(data.events)) {
+                                this.events = data.events;
+                                if (this.activeEntry) {
+                                    const updatedActive = data.events.find(e => e.id === this.activeEntry.id);
+                                    this.activeEntry = updatedActive || null;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Error sincronizando desde Google Calendar:', e);
+                    } finally {
+                        this.isSyncingGoogle = false;
+                    }
+                },
+                 
                 async triggerInstallPwa() {
                     if (this.deferredInstallPrompt) {
                         this.deferredInstallPrompt.prompt();

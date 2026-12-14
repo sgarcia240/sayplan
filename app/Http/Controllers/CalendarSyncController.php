@@ -5,15 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Calendar;
 use App\Models\CalendarConnection;
 use App\Services\GoogleCalendarService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class CalendarSyncController extends Controller
 {
-    /**
-     * Feed público privado por token (.ics) para Apple Calendar, Google Calendar y Outlook.
-     */
     public function feed(string $token): Response
     {
         $calendar = Calendar::where('ical_token', $token)->firstOrFail();
@@ -113,9 +111,35 @@ class CalendarSyncController extends Controller
         $connection->expires_at = now()->addSeconds($token['expires_in'] ?? 3500);
         $connection->save();
 
+        // Importar eventos iniciales desde Google al conectar
+        if ($calendar = Calendar::find($calendarId)) {
+            $googleService->pullFromConnectedMembers($calendar);
+        }
+
         return redirect()
             ->route('dashboard', ['calendar_id' => $calendarId])
             ->with('status', 'Calendario de Google conectado correctamente.');
+    }
+
+    public function pullGoogle(Request $request, Calendar $calendar, GoogleCalendarService $googleService): JsonResponse
+    {
+        abort_unless($calendar->members()->where('user_id', $request->user()->id)->exists(), 403);
+
+        $changes = $googleService->pullFromConnectedMembers($calendar);
+
+        $events = $changes > 0
+            ? $calendar->entries()
+                ->with(['items', 'author', 'media', 'comments.author'])
+                ->where('type', 'event')
+                ->orderBy('starts_at')
+                ->get()
+            : null;
+
+        return response()->json([
+            'synced' => true,
+            'changes' => $changes,
+            'events' => $events,
+        ]);
     }
 
     public function disconnectGoogle(Request $request, Calendar $calendar): RedirectResponse

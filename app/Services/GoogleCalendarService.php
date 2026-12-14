@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Calendar;
 use App\Models\CalendarConnection;
 use App\Models\Entry;
+use Carbon\Carbon;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Calendar\Event as GoogleEvent;
+use Google\Service\Exception as GoogleException;
 use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
@@ -65,6 +68,179 @@ class GoogleCalendarService
         }
 
         return $client;
+    }
+
+    /**
+     * Descarga cambios incrementales desde Google Calendar hacia SayPlan (Google -> SayPlan)
+     */
+    public function pullFromConnectedMembers(Calendar $calendar): int
+    {
+        $connections = CalendarConnection::where('calendar_id', $calendar->id)
+            ->where('provider', 'google')
+            ->get();
+
+        $totalChanges = 0;
+
+        foreach ($connections as $connection) {
+            try {
+                $totalChanges += $this->pullConnection($calendar, $connection);
+            } catch (\Throwable $e) {
+                Log::error('Error descargando cambios desde Google Calendar: ' . $e->getMessage(), [
+                    'calendar_id' => $calendar->id,
+                    'connection_id' => $connection->id,
+                ]);
+            }
+        }
+
+        return $totalChanges;
+    }
+
+    private function pullConnection(Calendar $calendar, CalendarConnection $connection): int
+    {
+        $client = $this->buildAuthorizedClient($connection);
+        $service = new GoogleCalendar($client);
+        $externalCalendarId = $connection->external_calendar_id ?: 'primary';
+        $changes = 0;
+
+        $optParams = [
+            'singleEvents' => true,
+        ];
+
+        if ($connection->sync_token) {
+            $optParams['syncToken'] = $connection->sync_token;
+        } else {
+            // Primera sincronización: últimos 30 días
+            $optParams['timeMin'] = now()->subDays(30)->toRfc3339String();
+        }
+
+        try {
+            $pageToken = null;
+            do {
+                if ($pageToken) {
+                    $optParams['pageToken'] = $pageToken;
+                }
+
+                $events = $service->events->listEvents($externalCalendarId, $optParams);
+
+                foreach ($events->getItems() as $googleEvent) {
+                    if ($this->syncGoogleEventToLocal($calendar, $connection, $googleEvent)) {
+                        $changes++;
+                    }
+                }
+
+                $pageToken = $events->getNextPageToken();
+            } while ($pageToken);
+
+            if ($events->getNextSyncToken()) {
+                $connection->update([
+                    'sync_token' => $events->getNextSyncToken(),
+                ]);
+            }
+        } catch (GoogleException $e) {
+            // Si el syncToken caducó (410 Gone), limpiarlo y reintentar
+            if ($e->getCode() === 410) {
+                $connection->update(['sync_token' => null]);
+                return $this->pullConnection($calendar, $connection);
+            }
+            throw $e;
+        }
+
+        return $changes;
+    }
+
+    private function syncGoogleEventToLocal(Calendar $calendar, CalendarConnection $connection, $googleEvent): bool
+    {
+        $googleId = $googleEvent->getId();
+        if (! $googleId) {
+            return false;
+        }
+
+        $existing = Entry::where('calendar_id', $calendar->id)
+            ->where('external_provider', 'google')
+            ->where('external_event_id', $googleId)
+            ->first();
+
+        // 1. Si se eliminó o canceló en Google Calendar, borrarlo en SayPlan
+        if ($googleEvent->getStatus() === 'cancelled') {
+            if ($existing) {
+                $existing->delete();
+                return true;
+            }
+            return false;
+        }
+
+        $startObj = $googleEvent->getStart();
+        $endObj = $googleEvent->getEnd();
+
+        if (! $startObj) {
+            return false;
+        }
+
+        $tz = config('app.timezone', 'Europe/Madrid');
+        $isAllDay = ! empty($startObj->getDate()) && empty($startObj->getDateTime());
+
+        if ($isAllDay) {
+            $startsAt = Carbon::parse($startObj->getDate(), $tz)->startOfDay();
+            $endsAt = $endObj && $endObj->getDate()
+                ? Carbon::parse($endObj->getDate(), $tz)->subDay()->endOfDay()
+                : $startsAt->copy()->endOfDay();
+        } else {
+            $startsAt = Carbon::parse($startObj->getDateTime())->timezone($tz);
+            $endsAt = $endObj && $endObj->getDateTime()
+                ? Carbon::parse($endObj->getDateTime())->timezone($tz)
+                : $startsAt->copy()->addHour();
+        }
+
+        $title = $googleEvent->getSummary() ?: 'Evento de Google Calendar';
+        $location = $googleEvent->getLocation() ?: null;
+
+        // Limpiar la firma automática de SayPlan para no duplicarla en content
+        $rawDesc = $googleEvent->getDescription() ?? '';
+        $cleanDesc = trim((string) preg_replace('/\n?Dictado en SayPlan:\s*".*"$/s', '', $rawDesc));
+        $content = $cleanDesc !== '' ? $cleanDesc : null;
+
+        if ($existing) {
+            // Evitar marcar cambio si los datos ya son idénticos
+            $sameTitle = $existing->title === $title;
+            $sameLocation = ($existing->location ?: null) === $location;
+            $sameContent = ($existing->content ?: null) === $content;
+            $sameAllDay = (bool) $existing->is_all_day === $isAllDay;
+            $sameStart = $existing->starts_at && $existing->starts_at->equalTo($startsAt);
+            $sameEnd = ($existing->ends_at === null && $endsAt === null)
+                || ($existing->ends_at && $endsAt && $existing->ends_at->equalTo($endsAt));
+
+            if ($sameTitle && $sameLocation && $sameContent && $sameAllDay && $sameStart && $sameEnd) {
+                return false;
+            }
+
+            $existing->update([
+                'title' => $title,
+                'location' => $location,
+                'content' => $content,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'is_all_day' => $isAllDay,
+            ]);
+
+            return true;
+        }
+
+        // Evento creado directamente en Google Calendar -> crearlo en SayPlan
+        $calendar->entries()->create([
+            'user_id' => $connection->user_id,
+            'type' => 'event',
+            'title' => $title,
+            'content' => $content,
+            'source' => 'google',
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'is_all_day' => $isAllDay,
+            'location' => $location,
+            'external_event_id' => $googleId,
+            'external_provider' => 'google',
+        ]);
+
+        return true;
     }
 
     public function pushEntryToConnectedMembers(Entry $entry): void
@@ -135,6 +311,7 @@ class GoogleCalendarService
             }
         }
     }
+
     public function updateEntryInConnectedMembers(Entry $entry): void
     {
         if (! $entry->external_event_id || $entry->external_provider !== 'google') {
@@ -198,7 +375,6 @@ class GoogleCalendarService
             $googleEvent->setStart(new \Google\Service\Calendar\EventDateTime($startPayload));
             $googleEvent->setEnd(new \Google\Service\Calendar\EventDateTime($endPayload));
 
-            // Si el evento había sido borrado (en papelera) en Google, restaurarlo
             if ($googleEvent->getStatus() === 'cancelled') {
                 $googleEvent->setStatus('confirmed');
             }
@@ -210,17 +386,11 @@ class GoogleCalendarService
                 'calendar_id' => $calendarId,
                 'external_event_id' => $entry->external_event_id,
                 'status' => $updated->getStatus(),
-                'google_summary' => $updated->getSummary(),
-                'google_start' => $updated->getStart()?->getDateTime() ?? $updated->getStart()?->getDate(),
-                'google_link' => $updated->getHtmlLink(),
             ]);
         } catch (\Throwable $e) {
             Log::error('Fallo al actualizar evento en Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
                 'external_event_id' => $entry->external_event_id,
-                'google_summary' => $updated->getSummary(),
-                'google_start' => $updated->getStart(),
-                'google_link' => $updated->getHtmlLink(),
             ]);
         }
     }
