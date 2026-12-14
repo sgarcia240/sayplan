@@ -526,7 +526,7 @@
         </template>
     </div>
 
-    <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
+   <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
     <div x-show="showHelp" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showHelp = false">
         <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -536,8 +536,8 @@
 
             <div class="space-y-3 text-sm text-slate-700">
                 <div class="bg-blue-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-blue-900">1. Habla natural con el micrófono</h4>
-                    <p class="text-xs text-slate-600">Toca el botón inferior para empezar a hablar y vuelve a tocarlo al terminar:</p>
+                    <h4 class="font-bold text-blue-900">1. Crea eventos y listas con tu voz</h4>
+                    <p class="text-xs text-slate-600">Toca el micrófono inferior para empezar a hablar y vuelve a tocarlo al terminar (o escríbelo arriba):</p>
                     <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
                         <li><strong>Con fecha y hora:</strong> <em>"Reunión mañana a las 17:30"</em> → Crea el evento con esa hora exacta.</li>
                         <li><strong>Solo fecha (sin hora):</strong> <em>"ITV del coche el jueves"</em> → Se guarda como evento de todo el día sin inventar hora.</li>
@@ -545,14 +545,31 @@
                     </ul>
                 </div>
 
-                <div class="bg-emerald-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-emerald-900">2. Comparte calendarios con familia o equipo</h4>
-                    <p class="text-xs text-slate-600">Pulsa <strong>👥 Compartir</strong> arriba. Cada calendario tiene un código único de 8 letras: envíaselo a otra persona para que lo introduzca en su cuenta y ambos veréis y editaréis los mismos planes y listas.</p>
+                <div class="bg-indigo-50/80 rounded-2xl p-3.5 space-y-1 border border-indigo-100">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-indigo-950">2. Modifica o cancela planes hablando</h4>
+                        <span class="rounded-full bg-indigo-600/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700">Nuevo</span>
+                    </div>
+                    <p class="text-xs text-slate-600">No hace falta borrar y volver a crear. Pide cambios sobre planes ya guardados:</p>
+                    <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
+                        <li><strong>Mover o editar:</strong> <em>"Cambia la comida familiar al sábado a las 15:00"</em></li>
+                        <li><strong>Cancelar:</strong> <em>"Cancela la reunión de mañana por la tarde"</em></li>
+                    </ul>
                 </div>
 
-                <div class="bg-amber-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-amber-900">3. Fotos con cámara, PDFs, comentarios y Google Calendar</h4>
-                    <p class="text-xs text-slate-600">Toca cualquier evento o nota para abrir su ficha: podrás hacer una foto al momento con la cámara, subir documentos PDF, dejar comentarios al grupo o eliminarlo.</p>
+                <div class="bg-purple-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-purple-900">3. Edición manual rápida (✏️) y ficha completa</h4>
+                    <p class="text-xs text-slate-600">Pulsa el icono <strong>✏️</strong> en cualquier evento para editar al instante el título, fecha, hora de inicio/fin, modo <strong>Todo el día</strong>, ubicación o notas. Toca la tarjeta para añadir fotos con la cámara, PDFs o comentarios.</p>
+                </div>
+
+                <div class="bg-sky-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-sky-900">4. Sincronización en tiempo real con Google Calendar</h4>
+                    <p class="text-xs text-slate-600">Pulsa <strong>Conectar Google</strong> en la barra superior. Todos los eventos que crees, edites (por voz o con <strong>✏️</strong>) o elimines en SayPlan se reflejan automáticamente en tu Google Calendar.</p>
+                </div>
+
+                <div class="bg-emerald-50/70 rounded-2xl p-3.5 space-y-1">
+                    <h4 class="font-bold text-emerald-900">5. Calendarios compartidos y avisos de solapamiento</h4>
+                    <p class="text-xs text-slate-600">Pulsa <strong>👥 Compartir</strong> arriba y envía tu código de 8 letras a tu familia o equipo para gestionar planes juntos. Además, SayPlan te avisa al instante si dos eventos coinciden a la misma hora.</p>
                 </div>
             </div>
 
