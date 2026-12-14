@@ -198,13 +198,13 @@ class GoogleCalendarService
             $googleEvent->setStart(new \Google\Service\Calendar\EventDateTime($startPayload));
             $googleEvent->setEnd(new \Google\Service\Calendar\EventDateTime($endPayload));
 
-            $service->events->update($calendarId, $entry->external_event_id, $googleEvent);
+            $updated = $service->events->update($calendarId, $entry->external_event_id, $googleEvent);
 
             Log::info('Evento actualizado en Google Calendar', [
                 'entry_id' => $entry->id,
                 'external_event_id' => $entry->external_event_id,
                 'google_summary' => $updated->getSummary(),
-                'google_start' => $updated->getStart(),
+                'google_start' => $updated->getStart()?->getDateTime() ?? $updated->getStart()?->getDate(),
                 'google_link' => $updated->getHtmlLink(),
             ]);
         } catch (\Throwable $e) {
