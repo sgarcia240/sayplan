@@ -24,7 +24,7 @@ class VoiceProcessorService
             : json_encode($existingEvents, JSON_UNESCAPED_UNICODE);
 
         $prompt = "Eres el asistente inteligente de SayPlan. Fecha y hora actual del usuario: {$now} ({$timezone}).
-Eventos actuales en el calendario del usuario:
+Entradas actuales en el calendario del usuario (eventos, listas/tareas y notas):
 {$eventsContext}
 
 Escucha el audio adjunto, transcríbelo literalmente y extrae la acción correspondiente.
@@ -46,17 +46,19 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 }
 
 Reglas estrictas para crear vs editar vs eliminar:
-- Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de entradas actuales cuando el usuario pida:
+- NUNCA uses \"action\": \"create\" si la frase expresa intención de borrar o eliminar (ej. \"elimina...\", \"borra...\", \"quita...\", \"suprime...\") refiriéndose a una lista, tarea, nota o evento existente en la lista de entradas actuales.
+- Busca la coincidencia más cercana en \"Entradas actuales en el calendario del usuario\" comparando el título parcial, sinónimos o los elementos de \"items\" (por ejemplo: si dice \"elimina la lista de compra\" y existe \"Lista de la compra\" o \"Compra\", o si dice \"elimina la lista\" y solo hay una lista reciente, usa su \"id\" exacto en \"target_entry_id\").
+- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto cuando el usuario pida borrar o eliminar el evento, nota o la lista COMPLETA (ej. 'borra la reunión de mañana', 'elimina la lista de la compra', 'borra la lista').
+- Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la entrada actual cuando el usuario pida:
   a) Cambiar, mover, retrasar, adelantar, renombrar, modificar o añadir ubicación/detalles a un evento existente (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves').
   b) Añadir, apuntar o incluir nuevos elementos a una lista/tarea existente (ej. 'añade pan y queso a la lista de la compra').
   c) Quitar, tachar, eliminar o borrar elementos concretos DENTRO de una lista existente (ej. 'quita la leche de la lista de la compra', 'borra el pan de comprar').
   d) Añadir un comentario o nota de grupo a una lista, tarea o evento existente (ej. 'comenta en la lista de la compra que ya compré el aceite', 'añade un comentario a la lista del viaje: llevar paraguas'). En ese caso pon en \"comment\" el texto del comentario (sin la frase introductoria 'añade un comentario...') y deja \"items\": [] y \"remove_items\": [].
 - Si no se pide añadir un comentario a una entrada existente, pon \"comment\": null.
-- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto SOLO cuando el usuario pida borrar o eliminar el evento o la lista COMPLETA (ej. 'borra la reunión de mañana', 'elimina toda la lista de la compra').
 - Cuando sea \"update\":
   - Si es un evento (\"type\": \"event\"): conserva sin cambios los campos previos (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar, desplaza 'ends_at' si cambia 'starts_at', y pon \"items\": [] y \"remove_items\": [].
   - Si es una lista/tarea (\"type\": \"task\"): conserva el \"title\" original de la lista. Pon en \"items\" ÚNICAMENTE los elementos nuevos a añadir, y en \"remove_items\" los textos de los elementos existentes que el usuario pide quitar.
-- Si la entrada no aparece en la lista o el usuario está creando algo nuevo, usa \"action\": \"create\", \"target_entry_id\": null y \"remove_items\": [].
+- Si la entrada realmente NO existe en la lista actual y el usuario está creando algo nuevo, usa \"action\": \"create\", \"target_entry_id\": null y \"remove_items\": [].
 
 Reglas estrictas de formato y fechas:
 - Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes', 'el 20 de octubre'), type es 'event'.

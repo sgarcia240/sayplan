@@ -41,7 +41,8 @@ class VoiceEntryController extends Controller
                   ->orWhere('starts_at', '>=', now()->subDay())
                   ->orWhereNull('starts_at');
             })
-            ->orderBy('starts_at')
+            ->orderByRaw("CASE WHEN type = 'task' THEN 0 ELSE 1 END")
+            ->latest('updated_at')
             ->limit(40)
             ->get(['id', 'type', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
             ->map(fn ($e) => [
