@@ -198,11 +198,18 @@ class GoogleCalendarService
             $googleEvent->setStart(new \Google\Service\Calendar\EventDateTime($startPayload));
             $googleEvent->setEnd(new \Google\Service\Calendar\EventDateTime($endPayload));
 
+            // Si el evento había sido borrado (en papelera) en Google, restaurarlo
+            if ($googleEvent->getStatus() === 'cancelled') {
+                $googleEvent->setStatus('confirmed');
+            }
+
             $updated = $service->events->update($calendarId, $entry->external_event_id, $googleEvent);
 
             Log::info('Evento actualizado en Google Calendar', [
                 'entry_id' => $entry->id,
+                'calendar_id' => $calendarId,
                 'external_event_id' => $entry->external_event_id,
+                'status' => $updated->getStatus(),
                 'google_summary' => $updated->getSummary(),
                 'google_start' => $updated->getStart()?->getDateTime() ?? $updated->getStart()?->getDate(),
                 'google_link' => $updated->getHtmlLink(),
