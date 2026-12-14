@@ -44,18 +44,30 @@ class EntryController extends Controller
         'is_all_day' => ['boolean'],
     ]);
 
-    $entry->update($validated);
+    $entry->update([
+        'title' => $validated['title'],
+        'starts_at' => ! empty($validated['starts_at'])
+            ? \Carbon\Carbon::parse($validated['starts_at'])->timezone(config('app.timezone'))
+            : null,
+        'ends_at' => ! empty($validated['ends_at'])
+            ? \Carbon\Carbon::parse($validated['ends_at'])->timezone(config('app.timezone'))
+            : null,
+        'location' => $validated['location'] ?? null,
+        'content' => $validated['content'] ?? null,
+        'is_all_day' => $validated['is_all_day'] ?? false,
+    ]);
 
-    if ($entry->external_event_id && $entry->external_provider === 'google') {
-        $googleSync->updateEntryInConnectedMembers($entry->fresh());
-    } elseif ($entry->type === 'event' && $entry->starts_at) {
-        // Si antes no tenía fecha/ID en Google y ahora sí, lo crea
-        $googleSync->pushEntryToConnectedMembers($entry->fresh());
+    $freshEntry = $entry->fresh();
+
+    if ($freshEntry->external_event_id && $freshEntry->external_provider === 'google') {
+        $googleSync->updateEntryInConnectedMembers($freshEntry);
+    } elseif ($freshEntry->type === 'event' && $freshEntry->starts_at) {
+        $googleSync->pushEntryToConnectedMembers($freshEntry);
     }
 
     return response()->json([
         'updated' => true,
-        'entry' => $entry->fresh(),
+        'entry' => $freshEntry,
     ]);
 }
 }
