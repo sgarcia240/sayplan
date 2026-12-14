@@ -33,11 +33,78 @@ class VoiceEntryController extends Controller
 
         $tz = $request->input('timezone', 'Europe/Madrid');
 
+        // Contexto de eventos recientes y próximos para detectar si el usuario quiere editar uno existente
+        $existingEvents = $calendar->entries()
+            ->where('type', 'event')
+            ->where(function ($q) {
+                $q->where('starts_at', '>=', now()->subDay())
+                  ->orWhereNull('starts_at');
+            })
+            ->orderBy('starts_at')
+            ->limit(30)
+            ->get(['id', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
+            ->map(fn ($e) => [
+                'id' => $e->id,
+                'title' => $e->title,
+                'starts_at' => $e->starts_at?->timezone($tz)->format('Y-m-d H:i'),
+                'ends_at' => $e->ends_at?->timezone($tz)->format('Y-m-d H:i'),
+                'location' => $e->location,
+                'is_all_day' => (bool) $e->is_all_day,
+            ])
+            ->values()
+            ->all();
+
         $data = $processor->processAudio(
             $request->file('audio'),
-            $tz
+            $tz,
+            $existingEvents
         );
 
+        // 1. RAMA DE EDICIÓN POR VOZ (action === 'update')
+        if (($data['action'] ?? 'create') === 'update' && ! empty($data['target_entry_id'])) {
+            $entry = $calendar->entries()->find($data['target_entry_id']);
+
+            if ($entry) {
+                $startsAt = ! empty($data['starts_at'])
+                    ? Carbon::parse($data['starts_at'], $tz)
+                    : $entry->starts_at;
+
+                $endsAt = array_key_exists('ends_at', $data)
+                    ? (! empty($data['ends_at']) ? Carbon::parse($data['ends_at'], $tz) : null)
+                    : $entry->ends_at;
+
+                $entry->update([
+                    'title' => $data['title'] ?? $entry->title,
+                    'content' => $data['content'] ?? $entry->content,
+                    'raw_transcription' => $data['raw_transcription'] ?? $entry->raw_transcription,
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                    'is_all_day' => $data['is_all_day'] ?? $entry->is_all_day,
+                    'location' => array_key_exists('location', $data) ? $data['location'] : $entry->location,
+                ]);
+
+                try {
+                    if ($entry->external_event_id && $entry->external_provider === 'google') {
+                        $googleSync->updateEntryInConnectedMembers($entry->fresh());
+                    } elseif ($entry->type === 'event' && $entry->starts_at) {
+                        $googleSync->pushEntryToConnectedMembers($entry->fresh());
+                    }
+                } catch (Throwable $e) {
+                    Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
+                        'entry_id' => $entry->id,
+                        'calendar_id' => $calendar->id,
+                    ]);
+                }
+
+                return response()->json([
+                    'action' => 'updated',
+                    'message' => 'Evento actualizado por voz',
+                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments']),
+                ], 200);
+            }
+        }
+
+        // 2. RAMA DE CREACIÓN POR VOZ (action === 'create')
         $startsAt = ! empty($data['starts_at'])
             ? Carbon::parse($data['starts_at'], $tz)
             : null;
@@ -73,15 +140,9 @@ class VoiceEntryController extends Controller
             return $entry->load(['items', 'author', 'media', 'comments']);
         });
 
-        // Sincronizar con Google Calendar sin romper la respuesta si Google falla
+        // Sincronizar de forma síncrona con Google Calendar sin romper la respuesta si Google falla
         try {
-            $entryId = $entry->id;
-        dispatch(function () use ($entryId) {
-            $freshEntry = \App\Models\Entry::find($entryId);
-            if ($freshEntry) {
-                app(\App\Services\GoogleCalendarService::class)->pushEntryToConnectedMembers($freshEntry);
-            }
-        })->afterResponse();
+            $googleSync->pushEntryToConnectedMembers($entry);
         } catch (Throwable $e) {
             Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
@@ -90,6 +151,7 @@ class VoiceEntryController extends Controller
         }
 
         return response()->json([
+            'action' => 'created',
             'message' => 'Entrada creada por voz',
             'entry' => $entry,
         ], 201);

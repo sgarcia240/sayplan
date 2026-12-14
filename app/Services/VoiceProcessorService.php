@@ -8,18 +8,30 @@ use RuntimeException;
 
 class VoiceProcessorService
 {
-    public function processAudio(UploadedFile $audioFile, string $timezone = 'Europe/Madrid'): array
-    {
+    public function processAudio(
+        UploadedFile $audioFile,
+        string $timezone = 'Europe/Madrid',
+        array $existingEvents = []
+    ): array {
         $apiKey = config('services.gemini.key');
         $now = now($timezone)->format('Y-m-d H:i:s (l)');
 
         $audioBase64 = base64_encode(file_get_contents($audioFile->getRealPath()));
         $mimeType = $audioFile->getMimeType() ?: 'audio/webm';
 
+        $eventsContext = empty($existingEvents)
+            ? '[]'
+            : json_encode($existingEvents, JSON_UNESCAPED_UNICODE);
+
         $prompt = "Eres el asistente inteligente de SayPlan. Fecha y hora actual del usuario: {$now} ({$timezone}).
+Eventos actuales en el calendario del usuario:
+{$eventsContext}
+
 Escucha el audio adjunto, transcríbelo literalmente y extrae la acción correspondiente.
 Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 {
+  \"action\": \"create\" | \"update\",
+  \"target_entry_id\": 123 | null,
   \"raw_transcription\": \"Transcripción literal exacta de lo que dice el usuario\",
   \"type\": \"event\" | \"task\" | \"note\",
   \"title\": \"Título corto y claro\",
@@ -30,7 +42,16 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
   \"location\": \"Lugar mencionado o null\",
   \"items\": [\"item 1\", \"item 2\"]
 }
-Reglas estrictas:
+
+Reglas estrictas para crear vs editar:
+- Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de eventos actuales SOLO cuando el usuario pida explícitamente cambiar, mover, retrasar, adelantar, renombrar o añadir ubicación/detalles a un evento que ya existe en esa lista (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves', 'pon ubicación calle Mayor a la cena').
+- Cuando sea \"update\":
+  * Conserva sin cambios los campos previos del evento (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar.
+  * Si el usuario cambia la hora de inicio y el evento ya tenía 'ends_at', desplaza también 'ends_at' manteniendo la misma duración.
+  * Pon \"type\": \"event\" y \"items\": [].
+- Si el evento no aparece en la lista o el usuario está creando algo nuevo, usa \"action\": \"create\" y \"target_entry_id\": null.
+
+Reglas estrictas de formato y fechas:
 - Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes', 'el 20 de octubre'), type es 'event'.
 - Si NO dice una hora concreta (ej. 'dentista el martes' o 'cumpleaños el viernes'), pon 'is_all_day': true, 'starts_at': 'YYYY-MM-DD 00:00:00' y 'ends_at': null. NUNCA inventes una hora como las 09:00 o las 12:00.
 - Si SÍ dice una hora concreta (ej. 'el viernes a las 9' o 'mañana a las 17:30'), pon 'is_all_day': false y 'starts_at' con esa hora exacta.

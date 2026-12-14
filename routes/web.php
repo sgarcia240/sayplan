@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
     Route::delete('/calendars/{calendar}/google/disconnect', [CalendarSyncController::class, 'disconnectGoogle'])
     ->name('calendars.google.disconnect');
+    Route::patch('/entries/{entry}', [EntryController::class, 'update'])->name('entries.update');
 });
 
 require __DIR__.'/auth.php';

@@ -135,6 +135,82 @@ class GoogleCalendarService
             }
         }
     }
+    public function updateEntryInConnectedMembers(Entry $entry): void
+    {
+        if (! $entry->external_event_id || $entry->external_provider !== 'google') {
+            return;
+        }
+
+        if ($entry->type !== 'event' || ! $entry->starts_at) {
+            $this->deleteEntryFromConnectedMembers($entry);
+            return;
+        }
+
+        $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
+            ->where('user_id', $entry->user_id)
+            ->where('provider', 'google')
+            ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('user_id', auth()->id())
+                ->where('provider', 'google')
+                ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('provider', 'google')
+                ->first();
+
+        if (! $connection) {
+            return;
+        }
+
+        try {
+            $client = $this->buildAuthorizedClient($connection);
+            $service = new GoogleCalendar($client);
+
+            $tz = 'Europe/Madrid';
+            $startsAt = $entry->starts_at->copy()->timezone($tz);
+            $endsAt = $entry->ends_at ? $entry->ends_at->copy()->timezone($tz) : null;
+
+            if ($entry->is_all_day) {
+                $startDate = $startsAt->format('Y-m-d');
+                $endDate = ($endsAt && $endsAt->format('Y-m-d') > $startDate)
+                    ? $endsAt->format('Y-m-d')
+                    : $startsAt->copy()->addDay()->format('Y-m-d');
+
+                $startPayload = ['date' => $startDate];
+                $endPayload = ['date' => $endDate];
+            } else {
+                $startPayload = [
+                    'dateTime' => $startsAt->toRfc3339String(),
+                    'timeZone' => $tz,
+                ];
+                $endPayload = [
+                    'dateTime' => ($endsAt ?? $startsAt->copy()->addHour())->toRfc3339String(),
+                    'timeZone' => $tz,
+                ];
+            }
+
+            $calendarId = $connection->external_calendar_id ?: 'primary';
+            $googleEvent = $service->events->get($calendarId, $entry->external_event_id);
+
+            $googleEvent->setSummary($entry->title);
+            $googleEvent->setLocation($entry->location);
+            $googleEvent->setDescription(trim(($entry->content ?? '') . ($entry->raw_transcription ? "\nDictado en SayPlan: \"{$entry->raw_transcription}\"" : '')));
+            $googleEvent->setStart(new \Google\Service\Calendar\EventDateTime($startPayload));
+            $googleEvent->setEnd(new \Google\Service\Calendar\EventDateTime($endPayload));
+
+            $service->events->update($calendarId, $entry->external_event_id, $googleEvent);
+
+            Log::info('Evento actualizado en Google Calendar', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Fallo al actualizar evento en Google Calendar: ' . $e->getMessage(), [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
+        }
+    }
 
     public function deleteEntryFromConnectedMembers(Entry $entry): void
     {

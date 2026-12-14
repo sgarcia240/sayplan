@@ -263,11 +263,15 @@
                             <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
                             <p class="text-xs text-slate-500 mt-1" x-show="entry.location" x-text="'📍 ' + entry.location"></p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                        <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400 mr-1">
                                 <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
                                 <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
                             </div>
+                            <button type="button" @click.stop="openEdit(entry)" title="Editar evento"
+                                class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                                ✏️
+                            </button>
                             <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
                                 class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
                                 🗑️
@@ -654,6 +658,9 @@
                 showHelp: false,
                 copiedInvite: false,
                 showTipBanner: !localStorage.getItem('sayplan_tip_dismissed'),
+                editingEntry: null,
+                editForm: { title: '', starts_at: '', ends_at: '', location: '', content: '', is_all_day: false },
+                savingEdit: false,
 
                 dismissTip() {
                     this.showTipBanner = false;
@@ -835,6 +842,8 @@
                     this.processing = true;
                     const form = new FormData();
                     form.append('audio', blob, 'voice.webm');
+                    form.append('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid');
+
                     try {
                         const res = await fetch(`/calendars/${this.calendarId}/voice-entries`, {
                             method: 'POST',
@@ -844,16 +853,36 @@
                             },
                             body: form
                         });
+
                         if (res.ok) {
                             const data = await res.json();
-                            const created = data.entry || data;
-                            if (created && created.id) {
-                                if (created.type === 'event') {
-                                    this.events.unshift(created);
-                                    this.tab = 'events';
+                            const entry = data.entry || data;
+
+                            if (entry && entry.id) {
+                                if (data.action === 'updated') {
+                                    // Actualiza el elemento existente en el array reactivo sin duplicarlo
+                                    const eventIdx = this.events.findIndex(e => e.id === entry.id);
+                                    if (eventIdx !== -1) {
+                                        this.events.splice(eventIdx, 1, entry);
+                                    } else if (entry.type === 'event') {
+                                        this.events.unshift(entry);
+                                    }
+
+                                    const noteIdx = this.notes.findIndex(n => n.id === entry.id);
+                                    if (noteIdx !== -1) {
+                                        this.notes.splice(noteIdx, 1, entry);
+                                    }
+
+                                    this.tab = entry.type === 'event' ? 'events' : 'notes';
                                 } else {
-                                    this.notes.unshift(created);
-                                    this.tab = 'notes';
+                                    // Creación normal
+                                    if (entry.type === 'event') {
+                                        this.events.unshift(entry);
+                                        this.tab = 'events';
+                                    } else {
+                                        this.notes.unshift(entry);
+                                        this.tab = 'notes';
+                                    }
                                 }
                             }
                         }
@@ -936,6 +965,54 @@
                     this.copiedInvite = true;
                     setTimeout(() => this.copiedInvite = false, 2500);
                 }
+                openEdit(entry) {
+                    this.editingEntry = entry;
+                    const toLocalInput = (iso) => {
+                        if (!iso) return '';
+                        const d = new Date(iso);
+                        const pad = n => String(n).padStart(2, '0');
+                        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    };
+                    this.editForm = {
+                        title: entry.title || '',
+                        starts_at: toLocalInput(entry.starts_at),
+                        ends_at: toLocalInput(entry.ends_at),
+                        location: entry.location || '',
+                        content: entry.content || '',
+                        is_all_day: Boolean(entry.is_all_day),
+                    };
+                },
+
+                async saveEdit() {
+                    if (!this.editingEntry) return;
+                    this.savingEdit = true;
+                    try {
+                        const res = await fetch(`/entries/${this.editingEntry.id}`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify({
+                                title: this.editForm.title.trim(),
+                                starts_at: this.editForm.starts_at ? new Date(this.editForm.starts_at).toISOString() : null,
+                                ends_at: this.editForm.ends_at ? new Date(this.editForm.ends_at).toISOString() : null,
+                                location: this.editForm.location.trim() || null,
+                                content: this.editForm.content.trim() || null,
+                                is_all_day: this.editForm.is_all_day,
+                            }),
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const idx = this.events.findIndex(e => e.id === data.entry.id);
+                            if (idx !== -1) this.events.splice(idx, 1, data.entry);
+                            this.editingEntry = null;
+                        }
+                    } finally {
+                        this.savingEdit = false;
+                    }
+                },
             };
         }
     </script>
