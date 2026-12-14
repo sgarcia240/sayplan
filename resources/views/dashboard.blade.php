@@ -964,6 +964,9 @@
                                     } else if (entry.type !== 'event') {
                                         this.notes.unshift(entry);
                                     }
+                                    if (this.activeEntry && this.activeEntry.id === entry.id) {
+                                        this.activeEntry = entry;
+                                    }
 
                                     this.tab = entry.type === 'event' ? 'events' : 'notes';
                                 } else {

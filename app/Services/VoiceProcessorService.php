@@ -41,7 +41,8 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
   \"is_all_day\": true | false,
   \"location\": \"Lugar mencionado o null\",
   \"items\": [\"item 1\", \"item 2\"],
-  \"remove_items\": [\"item a quitar 1\"]
+  \"remove_items\": [\"item a quitar 1\"],
+  \"comment\": \"Texto del comentario a añadir o null\"
 }
 
 Reglas estrictas para crear vs editar vs eliminar:
@@ -49,6 +50,8 @@ Reglas estrictas para crear vs editar vs eliminar:
   a) Cambiar, mover, retrasar, adelantar, renombrar, modificar o añadir ubicación/detalles a un evento existente (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves').
   b) Añadir, apuntar o incluir nuevos elementos a una lista/tarea existente (ej. 'añade pan y queso a la lista de la compra').
   c) Quitar, tachar, eliminar o borrar elementos concretos DENTRO de una lista existente (ej. 'quita la leche de la lista de la compra', 'borra el pan de comprar').
+  d) Añadir un comentario o nota de grupo a una lista, tarea o evento existente (ej. 'comenta en la lista de la compra que ya compré el aceite', 'añade un comentario a la lista del viaje: llevar paraguas'). En ese caso pon en \"comment\" el texto del comentario (sin la frase introductoria 'añade un comentario...') y deja \"items\": [] y \"remove_items\": [].
+- Si no se pide añadir un comentario a una entrada existente, pon \"comment\": null.
 - Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto SOLO cuando el usuario pida borrar o eliminar el evento o la lista COMPLETA (ej. 'borra la reunión de mañana', 'elimina toda la lista de la compra').
 - Cuando sea \"update\":
   - Si es un evento (\"type\": \"event\"): conserva sin cambios los campos previos (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar, desplaza 'ends_at' si cambia 'starts_at', y pon \"items\": [] y \"remove_items\": [].

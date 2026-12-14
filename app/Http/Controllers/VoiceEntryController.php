@@ -143,6 +143,16 @@ class VoiceEntryController extends Controller
                         }
                     }
                 }
+                // Si se dictó un comentario para esta lista, tarea o evento, lo guardamos
+                if (! empty($data['comment'])) {
+                    $cleanComment = trim((string) $data['comment']);
+                    if ($cleanComment !== '') {
+                        $entry->comments()->create([
+                            'user_id' => $request->user()->id,
+                            'body' => $cleanComment,
+                        ]);
+                    }
+                }
 
                 try {
                     if ($entry->external_event_id && $entry->external_provider === 'google') {
