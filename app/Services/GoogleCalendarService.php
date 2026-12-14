@@ -142,15 +142,28 @@ class GoogleCalendarService
     public function deleteEntryFromConnectedMembers(Entry $entry): void
     {
         if (! $entry->external_event_id || $entry->external_provider !== 'google') {
+            Log::warning('Borrado omitido en Google: entrada sin external_event_id', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+                'external_provider' => $entry->external_provider,
+            ]);
             return;
         }
 
         $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
             ->where('user_id', $entry->user_id)
             ->where('provider', 'google')
-            ->first();
+            ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('user_id', auth()->id())
+                ->where('provider', 'google')
+                ->first();
 
         if (! $connection) {
+            Log::warning('Borrado omitido en Google: no hay CalendarConnection activa', [
+                'entry_id' => $entry->id,
+                'calendar_id' => $entry->calendar_id,
+            ]);
             return;
         }
 
@@ -158,6 +171,11 @@ class GoogleCalendarService
             $client = $this->buildAuthorizedClient($connection);
             $service = new GoogleCalendar($client);
             $service->events->delete($connection->external_calendar_id ?: 'primary', $entry->external_event_id);
+
+            Log::info('Evento eliminado correctamente de Google Calendar', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
         } catch (\Throwable $e) {
             Log::error('Fallo al eliminar evento en Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
