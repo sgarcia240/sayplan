@@ -158,19 +158,25 @@
 
         </div>
     </header>
-        <!-- Guía rápida para instalar en iOS -->
-    <div x-show="showIosInstallHelp" x-cloak class="max-w-3xl mx-auto px-4 mt-2">
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-xs text-slate-700 flex items-start justify-between gap-3">
-            <div class="space-y-1">
-                <p class="font-semibold text-blue-900">Instala SayPlan en tu iPhone o iPad:</p>
-                <p>1. Pulsa el icono <strong>Compartir</strong> <span class="inline-block px-1.5 py-0.5 bg-white rounded border border-blue-200 font-mono text-[11px]">⎋</span> en la barra inferior de Safari.</p>
-                <p>2. Desliza hacia abajo y elige <strong>"Añadir a pantalla de inicio"</strong>.</p>
+       <div x-show="showIosInstallHelp" x-cloak @click.away="showIosInstallHelp = false"
+            class="max-w-5xl mx-auto px-4 pt-3">
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start justify-between gap-3 text-sm text-slate-800 shadow-sm">
+                <div class="space-y-1">
+                    <p class="font-bold text-blue-900">Instalar SayPlan en tu dispositivo</p>
+                    <template x-if="isIosDevice">
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            En Safari, pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) en la barra inferior y toca <strong>«Añadir a pantalla de inicio»</strong>.
+                        </p>
+                    </template>
+                    <template x-if="!isIosDevice">
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            En <strong>Chrome o Edge</strong>, haz clic en el icono de instalación (monitor con flecha) a la derecha de la barra de direcciones, o abre el menú del navegador y elige <strong>«Instalar SayPlan»</strong>.
+                        </p>
+                    </template>
+                </div>
+                <button type="button" @click="showIosInstallHelp = false" class="text-slate-400 hover:text-slate-600 font-bold px-1.5">✕</button>
             </div>
-            <button type="button" @click="showIosInstallHelp = false" class="text-slate-400 hover:text-slate-600 font-bold text-base leading-none px-1">
-                &times;
-            </button>
         </div>
-    </div>
 
     <!-- BANNER DE INSTRUCCIÓN RÁPIDA (CERRABLE) -->
     <div x-show="showTipBanner" x-cloak class="max-w-3xl mx-auto px-4 pt-3">
@@ -805,27 +811,27 @@
                 isIosDevice: false,
                 showIosInstallHelp: false,
                 init() {        
-
                     // Detectar si ya está instalada como app (standalone)
                     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
                     if (!isStandalone) {
-                        // Detecta iPhone, iPad (incluyendo iPadOS que se identifica como MacIntel táctil)
                         const ua = window.navigator.userAgent;
                         this.isIosDevice = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-                        if (this.isIosDevice) {
-                            this.canInstallPwa = true;
-                        }
+                        
+                        // Mostrar siempre el botón mientras se navegue desde la web (PC y móvil)
+                        this.canInstallPwa = true;
 
                         if (window.__deferredInstallPrompt) {
                             this.deferredInstallPrompt = window.__deferredInstallPrompt;
-                            this.canInstallPwa = true;
                         }
+
+                        window.addEventListener('beforeinstallprompt', (e) => {
+                            e.preventDefault();
+                            this.deferredInstallPrompt = e;
+                        });
 
                         window.addEventListener('pwa-install-available', () => {
                             this.deferredInstallPrompt = window.__deferredInstallPrompt;
-                            this.canInstallPwa = true;
                         });
 
                         window.addEventListener('appinstalled', () => {
@@ -835,12 +841,7 @@
                             this.showIosInstallHelp = false;
                         });
                     }
-                },
-
-                dismissTip() {
-                    this.showTipBanner = false;
-                    localStorage.setItem('sayplan_tip_dismissed', '1');
-                },
+                },                
                 async triggerInstallPwa() {
                     if (this.deferredInstallPrompt) {
                         this.deferredInstallPrompt.prompt();
@@ -849,9 +850,14 @@
                             this.canInstallPwa = false;
                         }
                         this.deferredInstallPrompt = null;
-                    } else if (this.isIosDevice) {
+                    } else {
                         this.showIosInstallHelp = !this.showIosInstallHelp;
                     }
+                },
+
+                dismissTip() {
+                    this.showTipBanner = false;
+                    localStorage.setItem('sayplan_tip_dismissed', '1');
                 },
 
                 get monthLabel() {
