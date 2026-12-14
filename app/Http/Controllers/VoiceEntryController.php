@@ -170,7 +170,7 @@ class VoiceEntryController extends Controller
                 return response()->json([
                     'action' => 'updated',
                     'message' => 'Entrada actualizada por voz',
-                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments']),
+                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments.author']),
                 ], 200);
             }
         }
