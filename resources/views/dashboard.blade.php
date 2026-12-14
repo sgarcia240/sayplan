@@ -429,18 +429,26 @@
                         </div>
                     </div>
 
-                    <!-- COMENTARIOS -->
-                    <div>
-                        <span class="text-xs font-bold uppercase text-slate-400 block mb-2">Comentarios del grupo</span>
-                        <div class="space-y-2">
-                            <template x-for="comment in (activeEntry.comments || [])" :key="comment.id">
-                                <div class="bg-slate-50 rounded-xl p-2.5 text-sm">
-                                    <span class="font-semibold text-xs text-slate-700" x-text="comment.author?.name || 'Miembro'"></span>
-                                    <p class="text-slate-800 mt-0.5" x-text="comment.body"></p>
+                    <!-- Comentarios -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Comentarios del grupo</h4>
+                    <div class="space-y-2 max-h-48 overflow-y-auto">
+                        <template x-for="comment in (activeEntry?.comments || [])" :key="comment.id">
+                            <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="font-semibold text-slate-900 block" x-text="comment.author?.name || 'Usuario'"></span>
+                                    <p class="text-slate-700 mt-0.5" x-text="comment.body"></p>
                                 </div>
-                            </template>
-                        </div>
+                                <button type="button"
+                                    @click="deleteComment(activeEntry, comment.id)"
+                                    title="Eliminar comentario"
+                                    class="text-slate-400 hover:text-red-600 font-bold text-sm leading-none px-1.5 py-0.5 shrink-0 transition">
+                                    &times;
+                                </button>
+                            </div>
+                        </template>
                     </div>
+                </div>
                 </div>
 
                 <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2">
@@ -1059,8 +1067,9 @@
 
                 async sendComment() {
                     if (!this.newComment.trim() || !this.activeEntry) return;
-                    const body = this.newComment;
+                    const body = this.newComment.trim();
                     this.newComment = '';
+
                     const res = await fetch(`/entries/${this.activeEntry.id}/comments`, {
                         method: 'POST',
                         headers: {
@@ -1070,10 +1079,23 @@
                         },
                         body: JSON.stringify({ body })
                     });
+
                     if (res.ok) {
-                        const data = await res.json();
+                        const comment = await res.json();
                         if (!this.activeEntry.comments) this.activeEntry.comments = [];
-                        this.activeEntry.comments.push(data);
+                        this.activeEntry.comments.push(comment);
+
+                        // Sincronizar también con la tarjeta principal en notes/events
+                        const note = this.notes.find(n => n.id === this.activeEntry.id);
+                        if (note && note !== this.activeEntry) {
+                            if (!note.comments) note.comments = [];
+                            note.comments.push(comment);
+                        }
+                        const event = this.events.find(e => e.id === this.activeEntry.id);
+                        if (event && event !== this.activeEntry) {
+                            if (!event.comments) event.comments = [];
+                            event.comments.push(comment);
+                        }
                     }
                 },
                 async deleteComment(entry, commentId) {
@@ -1085,9 +1107,17 @@
                         }
                     });
                     if (res.ok) {
-                        entry.comments = (entry.comments || []).filter(c => c.id !== commentId);
+                        const filterFn = c => c.id !== commentId;
+                        entry.comments = (entry.comments || []).filter(filterFn);
+
+                        const note = this.notes.find(n => n.id === entry.id);
+                        if (note) note.comments = (note.comments || []).filter(filterFn);
+
+                        const event = this.events.find(e => e.id === entry.id);
+                        if (event) event.comments = (event.comments || []).filter(filterFn);
+
                         if (this.activeEntry && this.activeEntry.id === entry.id) {
-                            this.activeEntry = { ...entry };
+                            this.activeEntry.comments = (this.activeEntry.comments || []).filter(filterFn);
                         }
                     }
                 },
