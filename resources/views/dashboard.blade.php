@@ -290,37 +290,46 @@
             </template>
 
             <template x-for="entry in filteredEvents" :key="entry.id">
-                <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 active:scale-[0.99] transition cursor-pointer">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold uppercase tracking-wider" :style="`color: ${calendarColor}`" x-text="formatDate(entry)"></span>
-                                <span x-show="entry.is_all_day" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Todo el día</span>
-                            </div>
-                            <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
-                            <p class="text-xs text-slate-500 mt-1" x-show="entry.location" x-text="'📍 ' + entry.location"></p>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <div class="flex items-center gap-1.5 text-xs text-slate-400 mr-1">
-                                <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
-                                <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
-                            </div>
-                            <button type="button" @click.stop="openEdit(entry)" title="Editar evento"
-                                class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
-                                ✏️
-                            </button>
-                            <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
-                                class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
-                                🗑️
-                            </button>
-                        </div>
-                    </div>
+    <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 active:scale-[0.99] transition cursor-pointer">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider" :style="`color: ${calendarColor}`" x-text="formatDate(entry)"></span>
+                    <span x-show="entry.is_all_day" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Todo el día</span>
                 </div>
-            </template>
+                <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
+                <a x-show="entry.location"
+                   :href="googleMapsUrl(entry.location)"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   @click.stop
+                   class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline mt-1">
+                    <span>📍</span>
+                    <span x-text="entry.location"></span>
+                    <span class="text-[10px] opacity-75">↗</span>
+                </a>
+            </div>
+            <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1.5 text-xs text-slate-400 mr-1">
+                    <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
+                    <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
+                </div>
+                <button type="button" @click.stop="openEdit(entry)" title="Editar evento"
+                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                    ✏️
+                </button>
+                <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
+                    class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                    🗑️
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
         </div>
     </main>
 
-    <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
+   <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
     <main class="max-w-3xl mx-auto px-4 space-y-3 mt-2" x-show="tab === 'notes'" x-cloak>
         <div class="bg-slate-100/80 border border-slate-200/70 rounded-xl px-3.5 py-2 text-xs text-slate-600 flex items-center justify-between">
             <span>💡 Aquí se guardan tus listas de compra y recordatorios sin fecha. Toca una tarjeta para añadir fotos, PDFs o comentarios.</span>
@@ -338,12 +347,28 @@
                 <div class="flex items-start justify-between gap-2">
                     <div @click="openEntry(entry)" class="flex-1 cursor-pointer">
                         <h3 class="font-bold text-base text-slate-900" x-text="entry.title"></h3>
-                        <span class="text-[11px] text-slate-400" x-text="entry.author?.name ? 'Por ' + entry.author.name : ''"></span>
+                        <span class="text-[11px] text-slate-400 block" x-text="entry.author?.name ? 'Por ' + entry.author.name : ''"></span>
+                        <a x-show="entry.location"
+                           :href="googleMapsUrl(entry.location)"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           @click.stop
+                           class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline mt-1">
+                            <span>📍</span>
+                            <span x-text="entry.location"></span>
+                            <span class="text-[10px] opacity-75">↗</span>
+                        </a>
                     </div>
-                    <button type="button" @click.stop="askDelete(entry)" title="Eliminar nota o lista"
-                        class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition shrink-0">
-                        🗑️
-                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" @click.stop="openEdit(entry)" title="Editar nota o lista"
+                            class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                            ✏️
+                        </button>
+                        <button type="button" @click.stop="askDelete(entry)" title="Eliminar nota o lista"
+                            class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                            🗑️
+                        </button>
+                    </div>
                 </div>
 
                 <p x-show="entry.content" @click="openEntry(entry)" class="text-sm text-slate-600 mt-1.5 cursor-pointer" x-text="entry.content"></p>
@@ -404,7 +429,7 @@
     <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS/PDF, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
         <template x-if="activeEntry">
-            <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl" x-if="activeEntry">
+            <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl">
                 <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
                     <div>
                         <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
@@ -412,14 +437,29 @@
                             x-text="activeEntry.type === 'event' ? 'Evento de agenda' : 'Nota / Lista'"></span>
                         <h2 class="font-bold text-lg text-slate-900 mt-1" x-text="activeEntry.title"></h2>
                         <p class="text-xs text-slate-400 italic mt-0.5" x-show="activeEntry.raw_transcription" x-text="'“' + activeEntry.raw_transcription + '”'"></p>
-                        <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
-                        :href="googleCalendarUrl(activeEntry)"
-                        target="_blank"
-                        class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
-                            📅 Ver en Google Calendar
-                        </a>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <a x-show="activeEntry.type === 'event' && activeEntry.starts_at"
+                            :href="googleCalendarUrl(activeEntry)"
+                            target="_blank"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                                📅 Ver en Google Calendar
+                            </a>
+                            <a x-show="activeEntry.location"
+                            :href="googleMapsUrl(activeEntry.location)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition">
+                                <span>📍</span>
+                                <span x-text="activeEntry.location"></span>
+                                <span class="text-[10px] opacity-75">↗</span>
+                            </a>
+                        </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" @click="openEdit(activeEntry)"
+                            class="text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
+                            ✏️ Editar
+                        </button>
                         <button type="button" @click="askDelete(activeEntry)"
                             class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
                             🗑️ Eliminar
@@ -525,14 +565,15 @@
             </div>
         </template>
     </div>
-    <!-- MODAL PERSONALIZADO PARA EDITAR EVENTO -->
+   <!-- MODAL PERSONALIZADO PARA EDITAR EVENTO, NOTA O LISTA -->
     <div x-show="editingEntry" x-cloak x-transition.opacity
         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
         @click.self="editingEntry = null">
         <template x-if="editingEntry">
             <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-display font-bold text-lg text-slate-900">Editar evento</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900"
+                        x-text="editingEntry.type === 'event' ? 'Editar evento' : 'Editar nota / lista'"></h3>
                     <button type="button" @click="editingEntry = null" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
                 </div>
 
@@ -543,27 +584,40 @@
                             class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
 
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" x-model="editForm.is_all_day" class="rounded border-slate-300 text-indigo-600">
-                        <span class="text-xs font-semibold text-slate-600">Todo el día</span>
-                    </label>
+                    <template x-if="editingEntry.type === 'event'">
+                        <div class="space-y-3.5">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" x-model="editForm.is_all_day" class="rounded border-slate-300 text-indigo-600">
+                                <span class="text-xs font-semibold text-slate-600">Todo el día</span>
+                            </label>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inicio</label>
-                            <input type="datetime-local" x-model="editForm.starts_at"
-                                class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Inicio</label>
+                                    <input type="datetime-local" x-model="editForm.starts_at"
+                                        class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Fin</label>
+                                    <input type="datetime-local" x-model="editForm.ends_at"
+                                        class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Fin</label>
-                            <input type="datetime-local" x-model="editForm.ends_at"
-                                class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                        </div>
-                    </div>
+                    </template>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ubicación</label>
-                        <input type="text" x-model="editForm.location" placeholder="Opcional"
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-600">Ubicación (opcional)</label>
+                            <a x-show="editForm.location && editForm.location.trim()"
+                               :href="googleMapsUrl(editForm.location)"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="text-[11px] font-semibold text-blue-600 hover:underline">
+                                📍 Probar en Google Maps ↗
+                            </a>
+                        </div>
+                        <input type="text" x-model="editForm.location" placeholder="Ej. Calle Mayor 10, Leroy Merlin..."
                             class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
 
@@ -884,7 +938,7 @@
                         this.isSyncingGoogle = false;
                     }
                 },
-                 
+
                 async triggerInstallPwa() {
                     if (this.deferredInstallPrompt) {
                         this.deferredInstallPrompt.prompt();
@@ -1012,6 +1066,10 @@
                         location: entry.location || ''
                     });
                     return `https://calendar.google.com/calendar/render?${params.toString()}`;
+                },
+                googleMapsUrl(location) {
+                    if (!location || !location.trim()) return '#';
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`;
                 },
 
                 openEntry(entry) {
@@ -1296,8 +1354,16 @@
                         });
                         if (res.ok) {
                             const data = await res.json();
-                            const idx = this.events.findIndex(e => e.id === data.entry.id);
-                            if (idx !== -1) this.events.splice(idx, 1, data.entry);
+                            if (data.entry.type === 'event') {
+                                const idx = this.events.findIndex(e => e.id === data.entry.id);
+                                if (idx !== -1) this.events.splice(idx, 1, data.entry);
+                            } else {
+                                const idx = this.notes.findIndex(n => n.id === data.entry.id);
+                                if (idx !== -1) this.notes.splice(idx, 1, data.entry);
+                            }
+                            if (this.activeEntry && this.activeEntry.id === data.entry.id) {
+                                this.activeEntry = data.entry;
+                            }
                             this.editingEntry = null;
                         }
                     } finally {

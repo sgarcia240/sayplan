@@ -65,8 +65,8 @@ Reglas estrictas de formato y fechas:
 - Si NO dice una hora concreta (ej. 'dentista el martes' o 'cumpleaños el viernes'), pon 'is_all_day': true, 'starts_at': 'YYYY-MM-DD 00:00:00' y 'ends_at': null. NUNCA inventes una hora como las 09:00 o las 12:00.
 - Si SÍ dice una hora concreta (ej. 'el viernes a las 9' o 'mañana a las 17:30'), pon 'is_all_day': false y 'starts_at' con esa hora exacta.
 - Si menciona cosas por hacer o comprar sin fecha concreta ('comprar leche y huevos'), type es 'task' y rellena 'items'.
-- Si es una idea o dato suelto sin acción ni fecha, type es 'note' y 'items' es [].";
-
+- Si es una idea o dato suelto sin acción ni fecha, type es 'note' y 'items' es [].
+- El campo \"location\": es siempre opcional: si el usuario menciona un lugar, dirección, comercio o restaurante (en un evento, nota o lista, ej. 'apunta comprar taladro en Leroy Merlin' o 'nota: restaurante La Taberna en calle Atocha'), ponlo en  \"location\": , si no menciona ningún lugar, pon null.";
         $payload = [
             'contents' => [
                 [
