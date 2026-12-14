@@ -547,13 +547,15 @@
 
                 <div class="bg-indigo-50/80 rounded-2xl p-3.5 space-y-1 border border-indigo-100">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-indigo-950">2. Modifica o cancela planes hablando</h4>
+                        <h4 class="font-bold text-indigo-950">2. Edita, gestiona listas, comenta o cancela por voz</h4>
                         <span class="rounded-full bg-indigo-600/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700">Nuevo</span>
                     </div>
-                    <p class="text-xs text-slate-600">No hace falta borrar y volver a crear. Pide cambios sobre planes ya guardados:</p>
+                    <p class="text-xs text-slate-600">Modifica planes existentes o actualiza tus listas sin tocar la pantalla:</p>
                     <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
-                        <li><strong>Mover o editar:</strong> <em>"Cambia la comida familiar al sábado a las 15:00"</em></li>
-                        <li><strong>Cancelar:</strong> <em>"Cancela la reunión de mañana por la tarde"</em></li>
+                        <li><strong>Mover o editar eventos:</strong> <em>"Cambia la comida familiar al sábado a las 15:00"</em></li>
+                        <li><strong>Añadir o quitar de una lista:</strong> <em>"Añade pan a la lista de la compra"</em> o <em>"Quita los huevos de comprar"</em></li>
+                        <li><strong>Comentar por voz:</strong> <em>"Comenta en la lista de la compra que paso a las 6"</em></li>
+                        <li><strong>Cancelar o borrar:</strong> <em>"Cancela la reunión de mañana"</em> o <em>"Elimina la lista de la compra"</em></li>
                     </ul>
                 </div>
 
