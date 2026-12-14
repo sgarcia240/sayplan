@@ -961,15 +961,21 @@
                                     const noteIdx = this.notes.findIndex(n => n.id === entry.id);
                                     if (noteIdx !== -1) {
                                         this.notes.splice(noteIdx, 1, entry);
+                                    } else if (entry.type !== 'event') {
+                                        this.notes.unshift(entry);
                                     }
 
                                     this.tab = entry.type === 'event' ? 'events' : 'notes';
                                 } else {
                                     if (entry.type === 'event') {
-                                        this.events.unshift(entry);
+                                        if (!this.events.some(e => e.id === entry.id)) {
+                                            this.events.unshift(entry);
+                                        }
                                         this.tab = 'events';
                                     } else {
-                                        this.notes.unshift(entry);
+                                        if (!this.notes.some(n => n.id === entry.id)) {
+                                            this.notes.unshift(entry);
+                                        }
                                         this.tab = 'notes';
                                     }
                                 }

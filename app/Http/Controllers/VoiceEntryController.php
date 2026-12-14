@@ -33,80 +33,12 @@ class VoiceEntryController extends Controller
 
         $tz = $request->input('timezone', 'Europe/Madrid');
 
-        // Contexto de eventos recientes y próximos para detectar si el usuario quiere editar uno existente
-        $existingEvents = $calendar->entries()
-            ->where('type', 'event')
+        // 1. Contexto único de eventos, tareas/listas y notas recientes para que Gemini detecte edición o borrado
+        $existingEntries = $calendar->entries()
+            ->with('items:id,entry_id,text')
             ->where(function ($q) {
-                $q->where('starts_at', '>=', now()->subDay())
-                  ->orWhereNull('starts_at');
-            })
-            ->orderBy('starts_at')
-            ->limit(30)
-            ->get(['id', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
-            ->map(fn ($e) => [
-                'id' => $e->id,
-                'title' => $e->title,
-                'starts_at' => $e->starts_at?->timezone($tz)->format('Y-m-d H:i'),
-                'ends_at' => $e->ends_at?->timezone($tz)->format('Y-m-d H:i'),
-                'location' => $e->location,
-                'is_all_day' => (bool) $e->is_all_day,
-            ])
-            ->values()
-            ->all();
-
-        $data = $processor->processAudio(
-            $request->file('audio'),
-            $tz,
-            $existingEvents
-        );
-
-        // 1. RAMA DE EDICIÓN POR VOZ (action === 'update')
-        if (($data['action'] ?? 'create') === 'update' && ! empty($data['target_entry_id'])) {
-            $entry = $calendar->entries()->find($data['target_entry_id']);
-
-            if ($entry) {
-                $startsAt = ! empty($data['starts_at'])
-                    ? Carbon::parse($data['starts_at'], $tz)
-                    : $entry->starts_at;
-
-                $endsAt = array_key_exists('ends_at', $data)
-                    ? (! empty($data['ends_at']) ? Carbon::parse($data['ends_at'], $tz) : null)
-                    : $entry->ends_at;
-
-                $entry->update([
-                    'title' => $data['title'] ?? $entry->title,
-                    'content' => $data['content'] ?? $entry->content,
-                    'raw_transcription' => $data['raw_transcription'] ?? $entry->raw_transcription,
-                    'starts_at' => $startsAt,
-                    'ends_at' => $endsAt,
-                    'is_all_day' => $data['is_all_day'] ?? $entry->is_all_day,
-                    'location' => array_key_exists('location', $data) ? $data['location'] : $entry->location,
-                ]);
-
-                try {
-                    if ($entry->external_event_id && $entry->external_provider === 'google') {
-                        $googleSync->updateEntryInConnectedMembers($entry->fresh());
-                    } elseif ($entry->type === 'event' && $entry->starts_at) {
-                        $googleSync->pushEntryToConnectedMembers($entry->fresh());
-                    }
-                } catch (Throwable $e) {
-                    Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
-                        'entry_id' => $entry->id,
-                        'calendar_id' => $calendar->id,
-                    ]);
-                }
-
-                return response()->json([
-                    'action' => 'updated',
-                    'message' => 'Evento actualizado por voz',
-                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments']),
-                ], 200);
-            }
-        }
-        // Contexto de entradas recientes y próximas para detectar si el usuario quiere editar o borrar una existente
-        $existingEvents = $calendar->entries()
-            ->where(function ($q) {
-                $q->where('starts_at', '>=', now()->subDay())
+                $q->where('type', '!=', 'event')
+                  ->orWhere('starts_at', '>=', now()->subDay())
                   ->orWhereNull('starts_at');
             })
             ->orderBy('starts_at')
@@ -120,19 +52,24 @@ class VoiceEntryController extends Controller
                 'ends_at' => $e->ends_at?->timezone($tz)->format('Y-m-d H:i'),
                 'location' => $e->location,
                 'is_all_day' => (bool) $e->is_all_day,
+                'items' => $e->type === 'task' ? $e->items->pluck('text')->values()->all() : [],
             ])
             ->values()
             ->all();
 
+        // 2. Única llamada a Gemini con todo el contexto
         $data = $processor->processAudio(
             $request->file('audio'),
             $tz,
-            $existingEvents
+            $existingEntries
         );
 
-        // 0. RAMA DE BORRADO POR VOZ (action === 'delete')
-        if (($data['action'] ?? '') === 'delete' && ! empty($data['target_entry_id'])) {
-            $entry = $calendar->entries()->find($data['target_entry_id']);
+        $action = $data['action'] ?? 'create';
+        $targetId = $data['target_entry_id'] ?? null;
+
+        // 3. RAMA DE BORRADO POR VOZ (action === 'delete')
+        if ($action === 'delete' && ! empty($targetId)) {
+            $entry = $calendar->entries()->find($targetId);
 
             if ($entry) {
                 $deletedId = $entry->id;
@@ -158,7 +95,65 @@ class VoiceEntryController extends Controller
             }
         }
 
-        // 2. RAMA DE CREACIÓN POR VOZ (action === 'create')
+        // 4. RAMA DE EDICIÓN / AÑADIR ÍTEMS POR VOZ (action === 'update')
+        if ($action === 'update' && ! empty($targetId)) {
+            $entry = $calendar->entries()->find($targetId);
+
+            if ($entry) {
+                $startsAt = ! empty($data['starts_at'])
+                    ? Carbon::parse($data['starts_at'], $tz)
+                    : $entry->starts_at;
+
+                $endsAt = array_key_exists('ends_at', $data)
+                    ? (! empty($data['ends_at']) ? Carbon::parse($data['ends_at'], $tz) : null)
+                    : $entry->ends_at;
+
+                $entry->update([
+                    'title' => $data['title'] ?? $entry->title,
+                    'content' => $data['content'] ?? $entry->content,
+                    'raw_transcription' => $data['raw_transcription'] ?? $entry->raw_transcription,
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                    'is_all_day' => $data['is_all_day'] ?? $entry->is_all_day,
+                    'location' => array_key_exists('location', $data) ? $data['location'] : $entry->location,
+                ]);
+
+                // Si es una lista y se dictaron nuevos elementos, los añadimos al final sin duplicar la lista
+                if ($entry->type === 'task' && ! empty($data['items']) && is_array($data['items'])) {
+                    $nextPosition = ($entry->items()->max('position') ?? -1) + 1;
+                    foreach ($data['items'] as $offset => $itemText) {
+                        $cleanText = trim((string) $itemText);
+                        if ($cleanText !== '') {
+                            $entry->items()->create([
+                                'text' => $cleanText,
+                                'position' => $nextPosition + $offset,
+                            ]);
+                        }
+                    }
+                }
+
+                try {
+                    if ($entry->external_event_id && $entry->external_provider === 'google') {
+                        $googleSync->updateEntryInConnectedMembers($entry->fresh());
+                    } elseif ($entry->type === 'event' && $entry->starts_at) {
+                        $googleSync->pushEntryToConnectedMembers($entry->fresh());
+                    }
+                } catch (Throwable $e) {
+                    Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
+                        'entry_id' => $entry->id,
+                        'calendar_id' => $calendar->id,
+                    ]);
+                }
+
+                return response()->json([
+                    'action' => 'updated',
+                    'message' => 'Entrada actualizada por voz',
+                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments']),
+                ], 200);
+            }
+        }
+
+        // 5. RAMA DE CREACIÓN POR VOZ (action === 'create')
         $startsAt = ! empty($data['starts_at'])
             ? Carbon::parse($data['starts_at'], $tz)
             : null;
@@ -182,12 +177,15 @@ class VoiceEntryController extends Controller
             ]);
 
             // Si es una lista (ej. compra), guardamos cada ítem marcable
-            if (($data['type'] ?? '') === 'task' && ! empty($data['items'])) {
+            if (($data['type'] ?? '') === 'task' && ! empty($data['items']) && is_array($data['items'])) {
                 foreach ($data['items'] as $index => $itemText) {
-                    $entry->items()->create([
-                        'text' => $itemText,
-                        'position' => $index,
-                    ]);
+                    $cleanText = trim((string) $itemText);
+                    if ($cleanText !== '') {
+                        $entry->items()->create([
+                            'text' => $cleanText,
+                            'position' => $index,
+                        ]);
+                    }
                 }
             }
 

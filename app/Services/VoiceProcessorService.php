@@ -44,13 +44,14 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 }
 
 Reglas estrictas para crear vs editar vs eliminar:
-- Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de eventos actuales SOLO cuando el usuario pida explícitamente cambiar, mover, retrasar, adelantar, renombrar o añadir ubicación/detalles a un evento que ya existe en esa lista (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves', 'pon ubicación calle Mayor a la cena').
-- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de entradas actuales SOLO cuando el usuario pida explícitamente borrar, eliminar, quitar, anular o cancelar un evento, tarea o lista que ya existe en esa lista (ej. 'borra la reunión de mañana a las 6', 'cancela el dentista del jueves', 'elimina la lista de la compra').
+- Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de entradas actuales cuando el usuario pida:
+  a) Cambiar, mover, retrasar, adelantar, renombrar, modificar o añadir ubicación/detalles a un evento existente (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves').
+  b) Añadir, apuntar o incluir nuevos elementos a una lista/tarea existente (ej. 'añade pan y queso a la lista de la compra', 'apunta pilas en comprar').
+- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto de la lista de entradas actuales SOLO cuando el usuario pida explícitamente borrar, eliminar, quitar, anular o cancelar un evento, tarea o lista existente (ej. 'borra la reunión de mañana', 'elimina la lista de la compra').
 - Cuando sea \"update\":
-  * Conserva sin cambios los campos previos del evento (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar.
-  * Si el usuario cambia la hora de inicio y el evento ya tenía 'ends_at', desplaza también 'ends_at' manteniendo la misma duración.
-  * Pon \"type\": \"event\" y \"items\": [].
-- Si el evento no aparece en la lista o el usuario está creando algo nuevo, usa \"action\": \"create\" y \"target_entry_id\": null.
+  - Si es un evento (\"type\": \"event\"): conserva sin cambios los campos previos (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar, desplaza 'ends_at' si cambia 'starts_at', y pon \"items\": [].
+  - Si es una lista/tarea (\"type\": \"task\"): conserva el \"title\" original de la lista y devuelve en \"items\" ÚNICAMENTE los nuevos elementos que el usuario pide añadir ahora (sin repetir los que ya tenía).
+- Si la entrada no aparece en la lista o el usuario está creando algo nuevo, usa \"action\": \"create\" y \"target_entry_id\": null.
 
 Reglas estrictas de formato y fechas:
 - Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes', 'el 20 de octubre'), type es 'event'.
