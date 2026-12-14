@@ -116,15 +116,16 @@ class GoogleCalendarService
                 $created = $service->events->insert($connection->external_calendar_id ?: 'primary', $googleEvent);
 
                 if ((int) $connection->user_id === (int) $entry->user_id || ! $entry->external_event_id) {
-                    $entry->update([
+                    $entry->forceFill([
                         'external_event_id' => $created->getId(),
                         'external_provider' => 'google',
-                    ]);
+                    ])->save();
                 }
 
-                Log::info('Evento sincronizado con Google Calendar', [
+                Log::info('Evento creado en Google Calendar', [
                     'entry_id' => $entry->id,
                     'google_event_id' => $created->getId(),
+                    'db_external_event_id' => $entry->fresh()->external_event_id,
                 ]);
             } catch (\Throwable $e) {
                 Log::error('Fallo al subir evento a Google Calendar: ' . $e->getMessage(), [
