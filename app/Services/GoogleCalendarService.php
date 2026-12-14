@@ -203,11 +203,17 @@ class GoogleCalendarService
             Log::info('Evento actualizado en Google Calendar', [
                 'entry_id' => $entry->id,
                 'external_event_id' => $entry->external_event_id,
+                'google_summary' => $updated->getSummary(),
+                'google_start' => $updated->getStart(),
+                'google_link' => $updated->getHtmlLink(),
             ]);
         } catch (\Throwable $e) {
             Log::error('Fallo al actualizar evento en Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
                 'external_event_id' => $entry->external_event_id,
+                'google_summary' => $updated->getSummary(),
+                'google_start' => $updated->getStart(),
+                'google_link' => $updated->getHtmlLink(),
             ]);
         }
     }
