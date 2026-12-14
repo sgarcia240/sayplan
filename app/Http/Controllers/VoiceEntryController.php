@@ -75,7 +75,13 @@ class VoiceEntryController extends Controller
 
         // Sincronizar con Google Calendar sin romper la respuesta si Google falla
         try {
-            $googleSync->pushEntryToConnectedMembers($entry);
+            $entryId = $entry->id;
+        dispatch(function () use ($entryId) {
+            $freshEntry = \App\Models\Entry::find($entryId);
+            if ($freshEntry) {
+                app(\App\Services\GoogleCalendarService::class)->pushEntryToConnectedMembers($freshEntry);
+            }
+        })->afterResponse();
         } catch (Throwable $e) {
             Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
