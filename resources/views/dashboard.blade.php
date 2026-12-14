@@ -462,6 +462,69 @@
             </div>
         </template>
     </div>
+    <!-- MODAL PERSONALIZADO PARA EDITAR EVENTO -->
+    <div x-show="editingEntry" x-cloak x-transition.opacity
+        class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+        @click.self="editingEntry = null">
+        <template x-if="editingEntry">
+            <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display font-bold text-lg text-slate-900">Editar evento</h3>
+                    <button type="button" @click="editingEntry = null" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+                </div>
+
+                <form @submit.prevent="saveEdit()" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Título</label>
+                        <input type="text" x-model="editForm.title" required
+                            class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="editForm.is_all_day" class="rounded border-slate-300 text-indigo-600">
+                        <span class="text-xs font-semibold text-slate-600">Todo el día</span>
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inicio</label>
+                            <input type="datetime-local" x-model="editForm.starts_at"
+                                class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Fin</label>
+                            <input type="datetime-local" x-model="editForm.ends_at"
+                                class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ubicación</label>
+                        <input type="text" x-model="editForm.location" placeholder="Opcional"
+                            class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Notas / Detalles</label>
+                        <textarea x-model="editForm.content" rows="2" placeholder="Opcional"
+                            class="w-full rounded-xl border-slate-200 text-sm focus:border-indigo-500 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-2">
+                        <button type="button" @click="editingEntry = null" :disabled="savingEdit"
+                            class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" :disabled="savingEdit"
+                            class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+                            <span x-show="!savingEdit">Guardar cambios</span>
+                            <span x-show="savingEdit">Guardando...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </template>
+    </div>
 
     <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
     <div x-show="showHelp" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showHelp = false">
