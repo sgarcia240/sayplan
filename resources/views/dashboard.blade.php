@@ -418,7 +418,17 @@
             </svg>
             <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
         </button>
+        <button type="button"
+        @click="toggleVoiceFeedback()"
+        :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
+        class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold transition"
+        :class="voiceEnabled
+            ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+            : 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'">
+            <span x-text="voiceEnabled ? '🔊 Voz' : '🔇 Silencio'"></span>
+        </button>
     </div>
+    
 
     <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS/PDF, CHAT Y BORRADO -->
     <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
@@ -902,24 +912,21 @@
                 editingEntry: null,
                 editForm: { title: '', starts_at: '', ends_at: '', location: '', content: '', is_all_day: false },
                 savingEdit: false,
-                deferredInstallPrompt: null,
-                canInstallPwa: false,
-                isIosDevice: false,
-                showIosInstallHelp: false,
-                savingEdit: false,
                 isSyncingGoogle: false,
                 deferredInstallPrompt: null,
                 canInstallPwa: false,
                 isIosDevice: false,
                 showIosInstallHelp: false,
-                init() {        
+                voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
+
+                init() {
                     // Detectar si ya está instalada como app (standalone)
                     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
                     if (!isStandalone) {
                         const ua = window.navigator.userAgent;
                         this.isIosDevice = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-                        
+
                         // Mostrar siempre el botón mientras se navegue desde la web (PC y móvil)
                         this.canInstallPwa = true;
 
@@ -942,6 +949,11 @@
                             window.__deferredInstallPrompt = null;
                             this.showIosInstallHelp = false;
                         });
+                    }
+
+                    // Precargar voces del navegador si están disponibles
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.getVoices();
                     }
 
                     // Sincronizar cambios desde Google Calendar al abrir y cada 45 segundos
@@ -1109,6 +1121,7 @@
                     });
                     return `https://calendar.google.com/calendar/render?${params.toString()}`;
                 },
+
                 googleMapsUrl(location) {
                     if (!location || !location.trim()) return '#';
                     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`;
@@ -1159,6 +1172,7 @@
                         this.recording = false;
                         return;
                     }
+
                     try {
                         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                         this.audioChunks = [];
@@ -1189,7 +1203,9 @@
                             const blob = new Blob(this.audioChunks, { type: cleanMime });
 
                             if (blob.size < 500) {
-                                alert('No se capturó voz. Habla un poco más cerca o mantén pulsado un segundo más.');
+                                const msg = 'No se capturó voz. Habla un poco más cerca o mantén pulsado un segundo más.';
+                                this.speak(msg, true);
+                                alert(msg);
                                 return;
                             }
 
@@ -1199,7 +1215,9 @@
                         this.mediaRecorder.start(250);
                         this.recording = true;
                     } catch (err) {
-                        alert('No se pudo acceder al micrófono. Revisa los permisos del navegador.');
+                        const permMsg = 'No se pudo acceder al micrófono. Revisa los permisos del navegador.';
+                        this.speak(permMsg, true);
+                        alert(permMsg);
                     }
                 },
 
@@ -1234,6 +1252,13 @@
                                         this.activeEntry = null;
                                     }
                                 }
+
+                                this.speak(data.spoken_message || 'Entrada eliminada.');
+                                return;
+                            }
+
+                            if (data.action === 'not_found') {
+                                this.speak(data.spoken_message || data.message || 'No he encontrado ninguna coincidencia.', true);
                                 return;
                             }
 
@@ -1272,11 +1297,56 @@
                                         this.tab = 'notes';
                                     }
                                 }
+
+                                const fallbackSpeech = data.action === 'updated'
+                                    ? `He actualizado ${entry.title}.`
+                                    : `He guardado ${entry.title}.`;
+
+                                this.speak(data.spoken_message || fallbackSpeech, Boolean(data.conflict));
                             }
+                        } else {
+                            const errData = await res.json().catch(() => ({}));
+                            const errorMsg = errData.message || 'No se pudo procesar la nota de voz.';
+                            this.speak(`Atención. ${errorMsg}`, true);
+                            alert(errorMsg);
                         }
+                    } catch (err) {
+                        const netMsg = 'Error de conexión al procesar el audio.';
+                        this.speak(`Atención. ${netMsg}`, true);
+                        alert(netMsg);
                     } finally {
                         this.processing = false;
                     }
+                },
+
+                toggleVoiceFeedback() {
+                    this.voiceEnabled = !this.voiceEnabled;
+                    localStorage.setItem('sayplan_voice_enabled', this.voiceEnabled ? 'true' : 'false');
+                    if (!this.voiceEnabled && 'speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                    } else if (this.voiceEnabled) {
+                        this.speak('Respuestas de voz activadas.');
+                    }
+                },
+
+                speak(text, isWarning = false) {
+                    if (!this.voiceEnabled || !text || !('speechSynthesis' in window)) return;
+
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'es-ES';
+                    utterance.rate = isWarning ? 1.0 : 1.06;
+                    utterance.pitch = isWarning ? 0.95 : 1.02;
+
+                    const voices = window.speechSynthesis.getVoices();
+                    const spanishVoice = voices.find(v => v.lang.startsWith('es') && (v.name.includes('Google') || v.name.includes('Monica') || v.name.includes('Paulina') || v.name.includes('Jorge')))
+                        || voices.find(v => v.lang.startsWith('es'));
+
+                    if (spanishVoice) {
+                        utterance.voice = spanishVoice;
+                    }
+
+                    window.speechSynthesis.speak(utterance);
                 },
 
                 async toggleItem(item) {
@@ -1360,6 +1430,7 @@
                         }
                     }
                 },
+
                 async deleteComment(entry, commentId) {
                     const res = await fetch(`/comments/${commentId}`, {
                         method: 'DELETE',
@@ -1390,6 +1461,7 @@
                     this.copiedInvite = true;
                     setTimeout(() => this.copiedInvite = false, 2500);
                 },
+
                 openEdit(entry) {
                     this.editingEntry = entry;
                     const toLocalInput = (iso) => {

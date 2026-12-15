@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Calendar;
+use App\Models\Entry;
 use App\Services\GoogleCalendarService;
 use App\Services\VoiceProcessorService;
 use Carbon\Carbon;
@@ -96,6 +97,7 @@ class VoiceEntryController extends Controller
 
             if ($entries->isNotEmpty()) {
                 $deletedIds = [];
+                $firstTitle = $entries->first()->title;
 
                 foreach ($entries as $entry) {
                     $deletedIds[] = $entry->id;
@@ -114,15 +116,28 @@ class VoiceEntryController extends Controller
                     $entry->delete();
                 }
 
+                $count = count($deletedIds);
+                $spoken = $count === 1
+                    ? "He eliminado {$firstTitle}."
+                    : "Se han eliminado {$count} entradas.";
+
                 return response()->json([
                     'action' => 'deleted',
-                    'message' => count($deletedIds) > 1
-                        ? count($deletedIds) . ' entradas eliminadas por voz'
+                    'message' => $count > 1
+                        ? "{$count} entradas eliminadas por voz"
                         : 'Entrada eliminada por voz',
+                    'spoken_message' => $spoken,
                     'deleted_entry_id' => $deletedIds[0],
                     'deleted_entry_ids' => $deletedIds,
                 ], 200);
             }
+
+            return response()->json([
+                'action' => 'not_found',
+                'message' => 'No encontré ninguna entrada que coincida para eliminar.',
+                'spoken_message' => 'Atención. No he encontrado ninguna entrada con ese nombre para eliminar.',
+                'conflict' => true,
+            ], 200);
         }
 
         // 4. RAMA DE EDICIÓN / AÑADIR ÍTEMS POR VOZ (action === 'update')
@@ -197,10 +212,17 @@ class VoiceEntryController extends Controller
                     ]);
                 }
 
+                $freshEntry = $entry->fresh(['items', 'author', 'media', 'comments.author']);
+                $conflictWarning = $this->detectScheduleConflict($calendar, $freshEntry, $tz);
+                $baseSpeech = "He actualizado {$freshEntry->title}.";
+
                 return response()->json([
                     'action' => 'updated',
                     'message' => 'Entrada actualizada por voz',
-                    'entry' => $entry->fresh(['items', 'author', 'media', 'comments.author']),
+                    'conflict' => (bool) $conflictWarning,
+                    'conflict_message' => $conflictWarning,
+                    'spoken_message' => $conflictWarning ? "{$baseSpeech} {$conflictWarning}" : $baseSpeech,
+                    'entry' => $freshEntry,
                 ], 200);
             }
         }
@@ -254,10 +276,65 @@ class VoiceEntryController extends Controller
             ]);
         }
 
+        $conflictWarning = $this->detectScheduleConflict($calendar, $entry, $tz);
+        $baseSpeech = $this->buildCreatedSpeech($entry, $tz);
+
         return response()->json([
             'action' => 'created',
             'message' => 'Entrada creada por voz',
+            'conflict' => (bool) $conflictWarning,
+            'conflict_message' => $conflictWarning,
+            'spoken_message' => $conflictWarning ? "{$baseSpeech} {$conflictWarning}" : $baseSpeech,
             'entry' => $entry,
         ], 201);
+    }
+
+    private function detectScheduleConflict(Calendar $calendar, Entry $entry, string $tz): ?string
+    {
+        if ($entry->type !== 'event' || ! $entry->starts_at || $entry->is_all_day) {
+            return null;
+        }
+
+        $windowStart = $entry->starts_at->copy()->subMinutes(59);
+        $windowEnd = $entry->starts_at->copy()->addMinutes(59);
+
+        $conflict = $calendar->entries()
+            ->where('id', '!=', $entry->id)
+            ->where('type', 'event')
+            ->where('is_all_day', false)
+            ->whereBetween('starts_at', [$windowStart, $windowEnd])
+            ->first();
+
+        if (! $conflict) {
+            return null;
+        }
+
+        $hora = $conflict->starts_at->timezone($tz)->format('H:i');
+
+        return "Atención, ya tienes {$conflict->title} a las {$hora}.";
+    }
+
+    private function buildCreatedSpeech(Entry $entry, string $tz): string
+    {
+        if ($entry->type === 'event') {
+            if (! $entry->starts_at) {
+                return "Evento {$entry->title} guardado.";
+            }
+
+            $localStart = $entry->starts_at->timezone($tz);
+            $fecha = $localStart->locale('es')->isoFormat('D [de] MMMM');
+
+            if ($entry->is_all_day) {
+                return "Evento {$entry->title} guardado para el {$fecha}.";
+            }
+
+            return "Evento {$entry->title} guardado para el {$fecha} a las " . $localStart->format('H:i') . '.';
+        }
+
+        if ($entry->type === 'task') {
+            return "Lista {$entry->title} guardada.";
+        }
+
+        return "Nota {$entry->title} guardada.";
     }
 }
