@@ -112,10 +112,10 @@ Reglas estrictas de formato y fechas:
         $lastError = '';
 
         foreach ($models as $model) {
-            $response = Http::withoutVerifying()
+           $response = Http::withoutVerifying()
                 ->timeout(12)
-                ->post("[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){$model}:generateContent?key={$apiKey}", $payload);
-
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", $payload);
+                
             if ($response->successful()) {
                 $jsonText = (string) $response->json('candidates.0.content.parts.0.text', '');
                 $cleanJson = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($jsonText));
