@@ -95,14 +95,13 @@ Reglas estrictas de formato y fechas:
             ],
         ];
 
-        // Modelos en orden de prioridad: si el primero tiene error 503 (alta demanda), prueba el siguiente
-        $models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
+        // Modelos válidos y rápidos en orden de prioridad
+        $models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
         $lastError = '';
 
         foreach ($models as $model) {
             $response = Http::withoutVerifying()
-                ->timeout(30)
-                ->retry(2, 600, fn ($exception) => true, throw: false)
+                ->timeout(10)
                 ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", $payload);
 
             if ($response->successful()) {
@@ -116,8 +115,8 @@ Reglas estrictas de formato y fechas:
 
             $lastError = $response->body();
 
-            // Si no es un error temporal de saturación (503) o límite (429), cortamos el bucle
-            if (! in_array($response->status(), [429, 500, 502, 503, 504])) {
+            // Solo pasa al modelo de respaldo si hay saturación temporal (429/503) o error de servidor
+            if (! in_array($response->status(), [404, 429, 500, 502, 503, 504])) {
                 break;
             }
         }

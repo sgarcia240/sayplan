@@ -1118,7 +1118,7 @@
                     try {
                         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                         this.audioChunks = [];
-                        this.mediaRecorder = new MediaRecorder(stream);
+                        this.mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
                         this.mediaRecorder.ondataavailable = e => this.audioChunks.push(e.data);
                         this.mediaRecorder.onstop = async () => {
                             stream.getTracks().forEach(t => t.stop());

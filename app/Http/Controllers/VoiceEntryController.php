@@ -43,7 +43,7 @@ class VoiceEntryController extends Controller
             })
             ->orderByRaw("CASE WHEN type = 'task' THEN 0 ELSE 1 END")
             ->latest('updated_at')
-            ->limit(60)
+            ->limit(25)
             ->get(['id', 'type', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
             ->map(fn ($e) => [
                 'id' => $e->id,
