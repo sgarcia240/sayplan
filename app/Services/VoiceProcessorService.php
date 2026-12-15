@@ -96,7 +96,7 @@ Reglas estrictas de formato y fechas:
         ];
 
         // Modelos válidos y rápidos en orden de prioridad
-        $models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+        $models = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
         $lastError = '';
 
         foreach ($models as $model) {
