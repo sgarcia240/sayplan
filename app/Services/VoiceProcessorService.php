@@ -16,8 +16,20 @@ class VoiceProcessorService
         $apiKey = config('services.gemini.key');
         $now = now($timezone)->format('Y-m-d H:i:s (l)');
 
-        $audioBase64 = base64_encode(file_get_contents($audioFile->getRealPath()));
-        $mimeType = $audioFile->getMimeType() ?: 'audio/webm';
+        $rawContent = file_get_contents($audioFile->getRealPath());
+        if ($rawContent === false || strlen($rawContent) < 500) {
+            throw new RuntimeException('El audio grabado está vacío o es demasiado corto. Mantén pulsado un segundo más al hablar.');
+        }
+
+        $audioBase64 = base64_encode($rawContent);
+        $rawMime = trim(explode(';', $audioFile->getMimeType() ?: 'audio/webm')[0]);
+
+        // PHP finfo suele detectar WebM como "video/webm", lo que hace que Gemini busque fotogramas de vídeo
+        $mimeType = match ($rawMime) {
+            'video/webm', 'application/octet-stream', '' => 'audio/webm',
+            'video/mp4' => 'audio/mp4',
+            default => $rawMime,
+        };
 
         $eventsContext = empty($existingEvents)
             ? '[]'
@@ -101,19 +113,27 @@ Reglas estrictas de formato y fechas:
 
         foreach ($models as $model) {
             $response = Http::withoutVerifying()
-                ->timeout(10)
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", $payload);
+                ->timeout(12)
+                ->post("[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){$model}:generateContent?key={$apiKey}", $payload);
 
             if ($response->successful()) {
-                $jsonText = $response->json('candidates.0.content.parts.0.text');
-                $structured = json_decode($jsonText, true);
+                $jsonText = (string) $response->json('candidates.0.content.parts.0.text', '');
+                $cleanJson = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($jsonText));
+                $structured = json_decode($cleanJson, true);
 
-                if (is_array($structured)) {
+                if (is_array($structured) && isset($structured[0]) && is_array($structured[0])) {
+                    $structured = $structured[0];
+                }
+
+                if (is_array($structured) && isset($structured['action'])) {
                     return $structured;
                 }
+
+                $lastError = 'Respuesta JSON inválida de Gemini: ' . $jsonText;
+                continue;
             }
 
-            $lastError = $response->body();
+            $lastError = "HTTP {$response->status()} ({$model}): " . $response->body();
 
             // Solo pasa al modelo de respaldo si hay saturación temporal (429/503) o error de servidor
             if (! in_array($response->status(), [404, 429, 500, 502, 503, 504])) {

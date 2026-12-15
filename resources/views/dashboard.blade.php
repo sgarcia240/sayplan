@@ -1111,21 +1111,50 @@
 
                 async toggleRecording() {
                     if (this.recording) {
-                        this.mediaRecorder.stop();
+                        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                            this.mediaRecorder.stop();
+                        }
                         this.recording = false;
                         return;
                     }
                     try {
                         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                         this.audioChunks = [];
-                        this.mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
-                        this.mediaRecorder.ondataavailable = e => this.audioChunks.push(e.data);
+
+                        const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+                        const supportedType = preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+
+                        try {
+                            this.mediaRecorder = supportedType
+                                ? new MediaRecorder(stream, { mimeType: supportedType, audioBitsPerSecond: 32000 })
+                                : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+                        } catch (e) {
+                            this.mediaRecorder = supportedType
+                                ? new MediaRecorder(stream, { mimeType: supportedType })
+                                : new MediaRecorder(stream);
+                        }
+
+                        this.mediaRecorder.ondataavailable = e => {
+                            if (e.data && e.data.size > 0) {
+                                this.audioChunks.push(e.data);
+                            }
+                        };
+
                         this.mediaRecorder.onstop = async () => {
                             stream.getTracks().forEach(t => t.stop());
-                            const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                            const rawMime = this.mediaRecorder.mimeType || supportedType || 'audio/webm';
+                            const cleanMime = rawMime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
+                            const blob = new Blob(this.audioChunks, { type: cleanMime });
+
+                            if (blob.size < 500) {
+                                alert('No se capturó voz. Habla un poco más cerca o mantén pulsado un segundo más.');
+                                return;
+                            }
+
                             await this.sendAudio(blob);
                         };
-                        this.mediaRecorder.start();
+
+                        this.mediaRecorder.start(250);
                         this.recording = true;
                     } catch (err) {
                         alert('No se pudo acceder al micrófono. Revisa los permisos del navegador.');
