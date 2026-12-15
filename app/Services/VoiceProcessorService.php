@@ -32,6 +32,7 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 {
   \"action\": \"create\" | \"update\" | \"delete\",
   \"target_entry_id\": 123 | null,
+  \"target_entry_ids\": [123, 124],
   \"raw_transcription\": \"Transcripción literal exacta de lo que dice el usuario\",
   \"type\": \"event\" | \"task\" | \"note\",
   \"title\": \"Título corto y claro\",
@@ -46,9 +47,15 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 }
 
 Reglas estrictas para crear vs editar vs eliminar:
-- NUNCA uses \"action\": \"create\" si la frase expresa intención de borrar o eliminar (ej. \"elimina...\", \"borra...\", \"quita...\", \"suprime...\") refiriéndose a una lista, tarea, nota o evento existente en la lista de entradas actuales.
-- Busca la coincidencia más cercana en \"Entradas actuales en el calendario del usuario\" comparando el título parcial, sinónimos o los elementos de \"items\" (por ejemplo: si dice \"elimina la lista de compra\" y existe \"Lista de la compra\" o \"Compra\", o si dice \"elimina la lista\" y solo hay una lista reciente, usa su \"id\" exacto en \"target_entry_id\").
-- Usa \"action\": \"delete\" y pon en \"target_entry_id\" el \"id\" exacto cuando el usuario pida borrar o eliminar el evento, nota o la lista COMPLETA (ej. 'borra la reunión de mañana', 'elimina la lista de la compra', 'borra la lista').
+- NUNCA uses \"action\": \"create\" si la frase expresa intención de borrar o eliminar (ej. \"elimina...\", \"borra...\", \"quita...\", \"suprime...\") refiriéndose a una o varias entradas de la lista de entradas actuales.
+- Para borrado múltiple (ej. 'borra todos los eventos', 'elimina todas las notas', 'borra todas las listas', 'elimina los eventos de mañana', 'borra todo'):
+  - Usa \"action\": \"delete\".
+  - Rellena \"target_entry_ids\" con TODOS los \"id\" de las entradas actuales que cumplan el criterio (por ejemplo, todos los que tengan \"type\": \"event\" si dice 'todos los eventos', o todos los ids si dice 'borra todo').
+  - Pon en \"target_entry_id\" el primer id del array (o null si no hay coincidencias).
+- Para borrado individual (ej. 'borra la reunión de mañana', 'elimina la lista de la compra', 'borra la lista'):
+  - Busca la coincidencia más cercana en \"Entradas actuales en el calendario del usuario\" comparando el título parcial, sinónimos o los elementos de \"items\".
+  - Usa \"action\": \"delete\", pon en \"target_entry_id\" el \"id\" exacto y en \"target_entry_ids\" pon [id].
+- Cuando NO sea \"delete\", deja \"target_entry_ids\": [].
 - Usa \"action\": \"update\" y pon en \"target_entry_id\" el \"id\" exacto de la entrada actual cuando el usuario pida:
   a) Cambiar, mover, retrasar, adelantar, renombrar, modificar o añadir ubicación/detalles a un evento existente (ej. 'cambia la reunión de mañana a las 6', 'mueve el dentista al jueves').
   b) Añadir, apuntar o incluir nuevos elementos a una lista/tarea existente (ej. 'añade pan y queso a la lista de la compra').
@@ -58,7 +65,7 @@ Reglas estrictas para crear vs editar vs eliminar:
 - Cuando sea \"update\":
   - Si es un evento (\"type\": \"event\"): conserva sin cambios los campos previos (title, starts_at, ends_at, location, is_all_day) que el usuario no haya pedido modificar, desplaza 'ends_at' si cambia 'starts_at', y pon \"items\": [] y \"remove_items\": [].
   - Si es una lista/tarea (\"type\": \"task\"): conserva el \"title\" original de la lista. Pon en \"items\" ÚNICAMENTE los elementos nuevos a añadir, y en \"remove_items\" los textos de los elementos existentes que el usuario pide quitar.
-- Si la entrada realmente NO existe en la lista actual y el usuario está creando algo nuevo, usa \"action\": \"create\", \"target_entry_id\": null y \"remove_items\": [].
+- Si la entrada realmente NO existe en la lista actual y el usuario está creando algo nuevo, usa \"action\": \"create\", \"target_entry_id\": null, \"target_entry_ids\": [] y \"remove_items\": [].
 
 Reglas estrictas de formato y fechas:
 - Si menciona una fecha, día de la semana o momento ('mañana', 'el viernes', 'el 20 de octubre'), type es 'event'.
@@ -66,7 +73,8 @@ Reglas estrictas de formato y fechas:
 - Si SÍ dice una hora concreta (ej. 'el viernes a las 9' o 'mañana a las 17:30'), pon 'is_all_day': false y 'starts_at' con esa hora exacta.
 - Si menciona cosas por hacer o comprar sin fecha concreta ('comprar leche y huevos'), type es 'task' y rellena 'items'.
 - Si es una idea o dato suelto sin acción ni fecha, type es 'note' y 'items' es [].
-- El campo \"location\": es siempre opcional: si el usuario menciona un lugar, dirección, comercio o restaurante (en un evento, nota o lista, ej. 'apunta comprar taladro en Leroy Merlin' o 'nota: restaurante La Taberna en calle Atocha'), ponlo en  \"location\": , si no menciona ningún lugar, pon null.";
+- El campo \"location\" es siempre opcional: si el usuario menciona un lugar, dirección, comercio o restaurante (en un evento, nota o lista, ej. 'apunta comprar taladro en Leroy Merlin' o 'nota: restaurante La Taberna en calle Atocha'), ponlo en \"location\"; si no menciona ningún lugar, pon null.";
+
         $payload = [
             'contents' => [
                 [

@@ -1151,12 +1151,17 @@
                         if (res.ok) {
                             const data = await res.json();
 
-                            if (data.action === 'deleted' && data.deleted_entry_id) {
-                                const deletedId = Number(data.deleted_entry_id);
-                                this.events = this.events.filter(e => e.id !== deletedId);
-                                this.notes = this.notes.filter(n => n.id !== deletedId);
-                                if (this.activeEntry && this.activeEntry.id === deletedId) {
-                                    this.activeEntry = null;
+                            if (data.action === 'deleted') {
+                                const deletedIds = Array.isArray(data.deleted_entry_ids)
+                                    ? data.deleted_entry_ids.map(Number)
+                                    : (data.deleted_entry_id ? [Number(data.deleted_entry_id)] : []);
+
+                                if (deletedIds.length > 0) {
+                                    this.events = this.events.filter(e => !deletedIds.includes(Number(e.id)));
+                                    this.notes = this.notes.filter(n => !deletedIds.includes(Number(n.id)));
+                                    if (this.activeEntry && deletedIds.includes(Number(this.activeEntry.id))) {
+                                        this.activeEntry = null;
+                                    }
                                 }
                                 return;
                             }

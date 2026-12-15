@@ -43,7 +43,7 @@ class VoiceEntryController extends Controller
             })
             ->orderByRaw("CASE WHEN type = 'task' THEN 0 ELSE 1 END")
             ->latest('updated_at')
-            ->limit(40)
+            ->limit(60)
             ->get(['id', 'type', 'title', 'starts_at', 'ends_at', 'location', 'is_all_day'])
             ->map(fn ($e) => [
                 'id' => $e->id,
@@ -68,30 +68,59 @@ class VoiceEntryController extends Controller
         $action = $data['action'] ?? 'create';
         $targetId = $data['target_entry_id'] ?? null;
 
-        // 3. RAMA DE BORRADO POR VOZ (action === 'delete')
-        if ($action === 'delete' && ! empty($targetId)) {
-            $entry = $calendar->entries()->find($targetId);
+        // 3. RAMA DE BORRADO POR VOZ INDIVIDUAL O MÚLTIPLE (action === 'delete')
+        if ($action === 'delete') {
+            $targetIds = collect($data['target_entry_ids'] ?? [])
+                ->when(! empty($targetId), fn ($c) => $c->prepend($targetId))
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values();
 
-            if ($entry) {
-                $deletedId = $entry->id;
+            $rawText = mb_strtolower($data['raw_transcription'] ?? '');
 
-                try {
-                    if ($entry->external_event_id && $entry->external_provider === 'google') {
-                        $googleSync->deleteEntryFromConnectedMembers($entry);
+            // Respaldo para borrados masivos globales ("borra todos los eventos", "borra todas las notas", "borra todo")
+            $entriesQuery = $calendar->entries();
+
+            if (preg_match('/\b(todos los eventos|todas las citas|toda la agenda)\b/u', $rawText)) {
+                $entries = $entriesQuery->where('type', 'event')->get();
+            } elseif (preg_match('/\b(todas las notas|todas las listas)\b/u', $rawText)) {
+                $entries = $entriesQuery->whereIn('type', ['note', 'task'])->get();
+            } elseif (preg_match('/\b(borra todo|elimina todo|vac[ií]a el calendario)\b/u', $rawText)) {
+                $entries = $entriesQuery->get();
+            } elseif ($targetIds->isNotEmpty()) {
+                $entries = $entriesQuery->whereIn('id', $targetIds)->get();
+            } else {
+                $entries = collect();
+            }
+
+            if ($entries->isNotEmpty()) {
+                $deletedIds = [];
+
+                foreach ($entries as $entry) {
+                    $deletedIds[] = $entry->id;
+
+                    try {
+                        if ($entry->external_event_id && $entry->external_provider === 'google') {
+                            $googleSync->deleteEntryFromConnectedMembers($entry);
+                        }
+                    } catch (Throwable $e) {
+                        Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
+                            'entry_id' => $entry->id,
+                            'calendar_id' => $calendar->id,
+                        ]);
                     }
-                } catch (Throwable $e) {
-                    Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
-                        'entry_id' => $entry->id,
-                        'calendar_id' => $calendar->id,
-                    ]);
-                }
 
-                $entry->delete();
+                    $entry->delete();
+                }
 
                 return response()->json([
                     'action' => 'deleted',
-                    'message' => 'Entrada eliminada por voz',
-                    'deleted_entry_id' => $deletedId,
+                    'message' => count($deletedIds) > 1
+                        ? count($deletedIds) . ' entradas eliminadas por voz'
+                        : 'Entrada eliminada por voz',
+                    'deleted_entry_id' => $deletedIds[0],
+                    'deleted_entry_ids' => $deletedIds,
                 ], 200);
             }
         }
