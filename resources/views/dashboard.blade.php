@@ -418,13 +418,14 @@
             </svg>
             <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
         </button>
+
         <button type="button"
-        @click="toggleVoiceFeedback()"
-        :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
-        class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold transition"
-        :class="voiceEnabled
-            ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-            : 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'">
+            @click.stop="toggleVoiceFeedback()"
+            :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
+            class="pointer-events-auto mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
+            :class="voiceEnabled
+                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'">
             <span x-text="voiceEnabled ? '🔊 Voz' : '🔇 Silencio'"></span>
         </button>
     </div>
