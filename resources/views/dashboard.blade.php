@@ -403,31 +403,56 @@
     </main>
 
     <!-- BOTÓN FLOTANTE DE VOZ (FAB) -->
-    <div class="fixed bottom-6 inset-x-0 flex flex-col items-center z-30 pointer-events-none">
-        <div x-show="recording || processing" x-cloak class="mb-3 px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg">
-            <span x-show="recording">🎙️ Escuchando... Toca de nuevo para guardar</span>
+    <div class="fixed bottom-5 inset-x-0 flex flex-col items-center z-30 pointer-events-none px-4">
+        <!-- Indicador dinámico de estado mientras graba o procesa -->
+        <div x-show="recording || processing" x-cloak
+             class="mb-3 px-4 py-2 rounded-2xl bg-slate-900/95 text-white text-xs font-medium shadow-xl flex flex-col items-center gap-1.5 backdrop-blur-xs">
+            <span x-show="recording"
+                  x-text="isPressing ? '🎙️ Suelta para enviar...' : (hasSpoken ? '🎙️ Escuchando... Toca para enviar ya' : '🎙️ Habla ahora...')"></span>
             <span x-show="processing">✨ Analizando audio con IA...</span>
+
+            <!-- Barra de progreso antes del envío automático por silencio -->
+            <div x-show="recording && hasSpoken && !isPressing && silenceProgress > 15"
+                 class="w-40 h-1 bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-400 transition-all duration-100"
+                     :style="`width: ${silenceProgress}%`"></div>
+            </div>
         </div>
 
-        <button type="button" @click="toggleRecording()" :disabled="processing"
+        <!-- Botón principal híbrido: toque rápido o mantener pulsado -->
+        <button type="button"
+            @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
+            @pointerup.prevent="isPressing = false; onMicPressEnd()"
+            @pointercancel="isPressing = false"
+            @contextmenu.prevent
+            :disabled="processing"
             :style="!recording ? `background-color: ${calendarColor};` : ''"
             :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'hover:opacity-95 shadow-xl'"
-            class="pointer-events-auto w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
+            class="pointer-events-auto select-none touch-none w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
             <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
             </svg>
             <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
         </button>
 
-        <button type="button"
-            @click.stop="toggleVoiceFeedback()"
-            :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
-            class="pointer-events-auto mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
-            :class="voiceEnabled
-                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'">
-            <span x-text="voiceEnabled ? '🔊 Voz' : '🔇 Silencio'"></span>
-        </button>
+        <!-- Fila inferior: botón de respuesta hablada + pista visible de uso -->
+        <div class="pointer-events-auto mt-2.5 flex flex-col items-center gap-1.5">
+            <button type="button"
+                @click.stop="toggleVoiceFeedback()"
+                :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
+                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-xs transition cursor-pointer"
+                :class="voiceEnabled
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'">
+                <span x-text="voiceEnabled ? '🔊 Voz activa' : '🔇 Voz silenciada'"></span>
+            </button>
+
+            <button type="button"
+                @click="showHelp = true"
+                class="px-3 py-1 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs text-[11px] text-slate-600 hover:text-slate-900 transition">
+                <strong>1 toque:</strong> envía al callar · <strong>Mantén pulsado:</strong> frases con pausas
+            </button>
+        </div>
     </div>
     
 
@@ -657,9 +682,17 @@
             </div>
 
             <div class="space-y-3 text-sm text-slate-700">
-                <div class="bg-blue-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-blue-900">1. Crea eventos y listas con tu voz</h4>
-                    <p class="text-xs text-slate-600">Toca el micrófono inferior para empezar a hablar y vuelve a tocarlo al terminar (o escríbelo arriba):</p>
+                <div class="bg-blue-50/70 rounded-2xl p-3.5 space-y-1.5 border border-blue-100">
+                    <h4 class="font-bold text-blue-900">1. Cómo usar el micrófono (2 modos automáticos)</h4>
+                    <ul class="text-xs text-slate-700 space-y-1 pt-0.5 list-disc pl-4">
+                        <li><strong>1 toque rápido (manos libres):</strong> Toca el micrófono una vez y habla. Cuando lleves casi 3 segundos en silencio, SayPlan envía tu instrucción solo (o vuelve a tocar para enviarla al instante).</li>
+                        <li><strong>Mantén pulsado (frases largas o con pausas):</strong> Si necesitas pensar a mitad de frase, mantén el botón pulsado mientras hablas; no se cortará hasta que sueltes el dedo o el ratón.</li>
+                        <li><strong>Respuestas y avisos hablados:</strong> SayPlan te confirma en voz alta lo que ha guardado y te advierte si dos citas se solapan. Puedes activarlo o silenciarlo en el botón <strong>🔊 Voz activa / 🔇 Voz silenciada</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-indigo-50/80 rounded-2xl p-3.5 space-y-1 border border-indigo-100">
+                    <h4 class="font-bold text-indigo-950">2. Crea eventos, listas y notas con tu voz</h4>
                     <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
                         <li><strong>Con fecha y hora:</strong> <em>"Reunión mañana a las 17:30"</em> → Crea el evento con esa hora exacta.</li>
                         <li><strong>Solo fecha (sin hora):</strong> <em>"ITV del coche el jueves"</em> → Se guarda como evento de todo el día sin inventar hora.</li>
@@ -667,10 +700,10 @@
                     </ul>
                 </div>
 
-                <div class="bg-indigo-50/80 rounded-2xl p-3.5 space-y-1 border border-indigo-100">
+                <div class="bg-violet-50/70 rounded-2xl p-3.5 space-y-1 border border-violet-100">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-indigo-950">2. Edita, gestiona listas, comenta o cancela por voz</h4>
-                        <span class="rounded-full bg-indigo-600/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700">Nuevo</span>
+                        <h4 class="font-bold text-violet-950">3. Edita, gestiona listas, comenta o cancela por voz</h4>
+                        <span class="rounded-full bg-violet-600/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">Voz</span>
                     </div>
                     <p class="text-xs text-slate-600">Modifica planes existentes o actualiza tus listas sin tocar la pantalla:</p>
                     <ul class="text-xs text-slate-700 space-y-1 pt-1 list-disc pl-4">
@@ -682,18 +715,18 @@
                 </div>
 
                 <div class="bg-purple-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-purple-900">3. Edición manual rápida (✏️) y ficha completa</h4>
+                    <h4 class="font-bold text-purple-900">4. Edición manual rápida (✏️) y ficha completa</h4>
                     <p class="text-xs text-slate-600">Pulsa el icono <strong>✏️</strong> en cualquier evento para editar al instante el título, fecha, hora de inicio/fin, modo <strong>Todo el día</strong>, ubicación o notas. Toca la tarjeta para añadir fotos con la cámara, PDFs o comentarios.</p>
                 </div>
 
                 <div class="bg-sky-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-sky-900">4. Sincronización en tiempo real con Google Calendar</h4>
+                    <h4 class="font-bold text-sky-900">5. Sincronización en tiempo real con Google Calendar</h4>
                     <p class="text-xs text-slate-600">Pulsa <strong>Conectar Google</strong> en la barra superior. Todos los eventos que crees, edites (por voz o con <strong>✏️</strong>) o elimines en SayPlan se reflejan automáticamente en tu Google Calendar.</p>
                 </div>
 
                 <div class="bg-emerald-50/70 rounded-2xl p-3.5 space-y-1">
-                    <h4 class="font-bold text-emerald-900">5. Calendarios compartidos y avisos de solapamiento</h4>
-                    <p class="text-xs text-slate-600">Pulsa <strong>👥 Compartir</strong> arriba y envía tu código de 8 letras a tu familia o equipo para gestionar planes juntos. Además, SayPlan te avisa al instante si dos eventos coinciden a la misma hora.</p>
+                    <h4 class="font-bold text-emerald-900">6. Calendarios compartidos y avisos de solapamiento</h4>
+                    <p class="text-xs text-slate-600">Pulsa <strong>👥 Compartir</strong> arriba y envía tu código de 8 letras a tu familia o equipo para gestionar planes juntos. Además, SayPlan te avisa al instante (visualmente y por voz) si dos eventos coinciden a la misma hora.</p>
                 </div>
             </div>
 
@@ -919,6 +952,17 @@
                 isIosDevice: false,
                 showIosInstallHelp: false,
                 voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
+                recording: false,
+                processing: false,
+                mediaRecorder: null,
+                audioChunks: [],
+                audioContext: null,
+                silenceTimer: null,
+                hasSpoken: false,
+                pressStartedAt: 0,
+                isPressing: false,
+                silenceProgress: 0,
+                voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
 
                 init() {
                     // Detectar si ya está instalada como app (standalone)
@@ -1134,6 +1178,148 @@
 
                 askDelete(entry) {
                     this.entryToDelete = entry;
+                },
+                onMicPressStart(event) {
+                    if (this.processing) return;
+
+                    // Si ya estaba grabando en modo toque rápido, este segundo toque envía al instante
+                    if (this.recording) {
+                        this.stopRecordingClean();
+                        return;
+                    }
+
+                    this.pressStartedAt = Date.now();
+                    this.startRecording();
+                },
+
+                onMicPressEnd() {
+                    if (!this.recording) return;
+
+                    const heldMs = Date.now() - this.pressStartedAt;
+                    // Si mantuvo pulsado más de 450 ms, envía inmediatamente al soltar
+                    if (heldMs > 450) {
+                        this.stopRecordingClean();
+                    }
+                    // Si fue un toque rápido (< 450 ms), sigue abierto hasta detectar silencio
+                },
+
+                stopRecordingClean() {
+                    if (this.silenceTimer) {
+                        clearInterval(this.silenceTimer);
+                        this.silenceTimer = null;
+                    }
+                    if (this.audioContext) {
+                        this.audioContext.close().catch(() => {});
+                        this.audioContext = null;
+                    }
+                    this.silenceProgress = 0;
+
+                    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                        this.mediaRecorder.stop();
+                    }
+                    this.recording = false;
+                },
+
+                async startRecording() {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: true,
+                                noiseSuppression: true,
+                                autoGainControl: true,
+                            }
+                        });
+
+                        this.audioChunks = [];
+                        this.hasSpoken = false;
+                        this.silenceProgress = 0;
+
+                        const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+                        const supportedType = preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+
+                        try {
+                            this.mediaRecorder = supportedType
+                                ? new MediaRecorder(stream, { mimeType: supportedType, audioBitsPerSecond: 32000 })
+                                : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+                        } catch (e) {
+                            this.mediaRecorder = supportedType
+                                ? new MediaRecorder(stream, { mimeType: supportedType })
+                                : new MediaRecorder(stream);
+                        }
+
+                        this.mediaRecorder.ondataavailable = e => {
+                            if (e.data && e.data.size > 0) {
+                                this.audioChunks.push(e.data);
+                            }
+                        };
+
+                        this.mediaRecorder.onstop = async () => {
+                            stream.getTracks().forEach(t => t.stop());
+                            const rawMime = this.mediaRecorder.mimeType || supportedType || 'audio/webm';
+                            const cleanMime = rawMime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
+                            const blob = new Blob(this.audioChunks, { type: cleanMime });
+
+                            if (!this.hasSpoken || blob.size < 500) {
+                                const msg = 'No te he escuchado. Mantén pulsado mientras hablas o acércate al micrófono.';
+                                this.speak(msg, true);
+                                return;
+                            }
+
+                            await this.sendAudio(blob);
+                        };
+
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.audioContext = new AudioCtx();
+                            const source = this.audioContext.createMediaStreamSource(stream);
+                            const analyser = this.audioContext.createAnalyser();
+                            analyser.fftSize = 512;
+                            source.connect(analyser);
+
+                            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                            let lastSpeechTime = Date.now();
+                            const startedAt = Date.now();
+                            const SILENCE_LIMIT_MS = 2800;
+
+                            this.silenceTimer = setInterval(() => {
+                                if (!this.recording) return;
+
+                                analyser.getByteTimeDomainData(dataArray);
+                                let sum = 0;
+                                for (let i = 0; i < dataArray.length; i++) {
+                                    const v = (dataArray[i] - 128) / 128;
+                                    sum += v * v;
+                                }
+                                const volume = Math.sqrt(sum / dataArray.length);
+
+                                if (volume > 0.025) {
+                                    this.hasSpoken = true;
+                                    lastSpeechTime = Date.now();
+                                    this.silenceProgress = 0;
+                                }
+
+                                const elapsed = Date.now() - startedAt;
+                                const silenceDuration = Date.now() - lastSpeechTime;
+                                const isHoldingNow = (Date.now() - this.pressStartedAt > 450) && this.isPressing;
+
+                                if (this.hasSpoken && !isHoldingNow) {
+                                    this.silenceProgress = Math.min(100, Math.round((silenceDuration / SILENCE_LIMIT_MS) * 100));
+                                    if (silenceDuration >= SILENCE_LIMIT_MS) {
+                                        this.stopRecordingClean();
+                                    }
+                                } else if (!this.hasSpoken && !isHoldingNow && elapsed > 7000) {
+                                    this.stopRecordingClean();
+                                }
+                            }, 120);
+                        }
+
+                        this.mediaRecorder.start(250);
+                        this.recording = true;
+                    } catch (err) {
+                        const permMsg = 'No se pudo acceder al micrófono. Revisa los permisos del navegador.';
+                        this.speak(permMsg, true);
+                        alert(permMsg);
+                    }
                 },
 
                 async confirmDelete() {
