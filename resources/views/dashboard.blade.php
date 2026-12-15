@@ -117,17 +117,11 @@
                          title="Sincronizado con Google Calendar">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="text-[11px] font-bold text-emerald-800 whitespace-nowrap">Google conectado</span>
-                        <form method="POST"
-                              action="{{ route('calendars.google.disconnect', $calendar) }}"
-                              onsubmit="return confirm('¿Seguro que quieres desconectar Google Calendar?');"
-                              class="inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                    class="text-[11px] font-bold text-red-600 hover:text-white bg-white hover:bg-red-600 border border-red-200 px-2 py-0.5 rounded-full transition whitespace-nowrap">
-                                Desconectar
-                            </button>
-                        </form>
+                        <button type="button"
+                                @click="showDisconnectGoogle = true"
+                                class="text-[11px] font-bold text-red-600 hover:text-white bg-white hover:bg-red-600 border border-red-200 px-2 py-0.5 rounded-full transition whitespace-nowrap">
+                            Desconectar
+                        </button>
                     </div>
                 @else
                     <a href="{{ route('calendars.google.connect', $calendar) }}"
@@ -828,6 +822,52 @@
             </div>
         </div>
     </div>
+    <!-- Modal Desconectar Google Calendar -->
+    <div x-show="showDisconnectGoogle"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <div @click.outside="if (!disconnectingGoogle) showDisconnectGoogle = false"
+             class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600 shrink-0">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Desconectar Google Calendar</h3>
+                    <p class="text-xs text-slate-500">Calendario: {{ $calendar->name }}</p>
+                </div>
+            </div>
+
+            <p class="mt-4 text-sm text-slate-600">
+                Los eventos que ya tienes creados en <strong>SayPlan</strong> se conservarán, pero dejarán de sincronizarse automáticamente con tu cuenta de Google.
+            </p>
+
+            <div class="mt-6 flex items-center justify-end gap-2">
+                <button type="button"
+                        @click="showDisconnectGoogle = false"
+                        :disabled="disconnectingGoogle"
+                        class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                    Cancelar
+                </button>
+
+                <form method="POST"
+                      action="{{ route('calendars.google.disconnect', $calendar) }}"
+                      @submit="disconnectingGoogle = true">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            :disabled="disconnectingGoogle"
+                            class="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition">
+                        <span x-show="!disconnectingGoogle">Desconectar</span>
+                        <span x-show="disconnectingGoogle">Desconectando...</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <script>
         function sayPlanApp() {
@@ -852,6 +892,8 @@
                 newComment: '',
                 showCreateCalendar: false,
                 showDeleteCalendar: false,
+                showDisconnectGoogle: false,
+                disconnectingGoogle: false,
                 deletingCalendar: false,
                 showInvite: false,
                 showHelp: false,
