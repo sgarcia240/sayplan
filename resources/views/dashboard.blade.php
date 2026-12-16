@@ -53,7 +53,7 @@
                                     class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[155px] sm:max-w-[220px]">
                                 @foreach($calendars as $cal)
                                     <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
-                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id()) (de {{ $cal->owner->name ?? 'otro' }})@endif
+                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id())@endif
                                     </option>
                                 @endforeach
                             </select>
@@ -134,7 +134,7 @@
                     <span class="hidden xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
                 </button>
 
-                <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
+               <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
                 @if($googleConnected)
                     <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
                          title="Sincronizado con Google Calendar">
@@ -147,14 +147,23 @@
                         </button>
                     </div>
                 @else
-                    <a href="{{ route('calendars.google.connect', $calendar) }}"
-                       title="Conectar este calendario con Google Calendar"
-                       class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
-                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
-                        <span>Conectar Google</span>
-                    </a>
+                    @if($isSharedCalendar ?? false)
+                        <button type="button"
+                                @click="showGoogleSharedWarn1 = true"
+                                title="Conectar este calendario compartido con Google Calendar"
+                                class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                            <span>Conectar Google</span>
+                        </button>
+                    @else
+                        <a href="{{ route('calendars.google.connect', $calendar) }}"
+                           title="Conectar este calendario con Google Calendar"
+                           class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                            <span>Conectar Google</span>
+                        </a>
+                    @endif
                 @endif
-
                 <!-- Usuario visible en escritorio en la misma línea -->
                 <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
                     <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center uppercase shrink-0">
@@ -759,6 +768,92 @@
             </button>
         </div>
     </div>
+    <!-- MODAL 1 DE 2: ADVERTENCIA DE PRIVACIDAD AL SINCRONIZAR CALENDARIO COMPARTIDO -->
+    <div x-show="showGoogleSharedWarn1" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="showGoogleSharedWarn1 = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border border-amber-200">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        ⚠️
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                            Paso 1 de 2 · Aviso de privacidad
+                        </span>
+                        <h3 class="font-display font-bold text-base text-slate-900 mt-0.5">
+                            Vas a conectar un calendario compartido
+                        </h3>
+                    </div>
+                </div>
+                <button type="button" @click="showGoogleSharedWarn1 = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 space-y-2 text-xs text-slate-700 leading-relaxed">
+                <p>
+                    El calendario <strong>«{{ $calendar->name }}»</strong> es compartido. Al activar la sincronización bidireccional con Google Calendar:
+                </p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-800">
+                    <li><strong>Tus eventos de Google se importarán aquí</strong> y podrán ser vistos por el resto de miembros del grupo.</li>
+                    <li><strong>Los eventos de este grupo</strong> aparecerán también en tu Google Calendar personal.</li>
+                </ul>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button"
+                        @click="showGoogleSharedWarn1 = false"
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    Cancelar
+                </button>
+                <button type="button"
+                        @click="showGoogleSharedWarn1 = false; showGoogleSharedWarn2 = true"
+                        class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">
+                    Entiendo el riesgo, continuar →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2 DE 2: CONFIRMACIÓN DEFINITIVA DE SINCRONIZACIÓN BIDIRECCIONAL -->
+    <div x-show="showGoogleSharedWarn2" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="showGoogleSharedWarn2 = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border-2 border-red-200">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl shrink-0">
+                        🔒
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                            Paso 2 de 2 · Confirmación final
+                        </span>
+                        <h3 class="font-display font-bold text-base text-slate-900 mt-0.5">
+                            ¿Confirmas que quieres vincularlo?
+                        </h3>
+                    </div>
+                </div>
+                <button type="button" @click="showGoogleSharedWarn2 = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Confirma que deseas sincronizar bidireccionalmente <strong>«{{ $calendar->name }}»</strong> con tu cuenta de Google. Si prefieres mantener tu agenda privada separada, te recomendamos crear un calendario personal nuevo en SayPlan.
+            </p>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button"
+                        @click="showGoogleSharedWarn2 = false"
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    No, cancelar
+                </button>
+                <a href="{{ route('calendars.google.connect', $calendar) }}"
+                   class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+                    <span>Sí, conectar con Google</span>
+                </a>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL INDEPENDIENTE: CREAR NUEVO CALENDARIO -->
     <div x-show="showCreateCalendar" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showCreateCalendar = false">
@@ -1030,6 +1125,8 @@
                 isPressing: false,
                 silenceProgress: 0,
                 voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
+                showGoogleSharedWarn1: false,
+                showGoogleSharedWarn2: false,
 
                 init() {
                     // Detectar si ya está instalada como app (standalone)

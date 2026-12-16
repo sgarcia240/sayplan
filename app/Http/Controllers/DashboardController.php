@@ -40,6 +40,9 @@ class DashboardController extends Controller
             }
         }
 
+        $membersCount = $calendar->members()->count();
+        $isSharedCalendar = $membersCount > 1 || (int) $calendar->owner_id !== (int) $user->id;
+
         $entries = $calendar->entries()
             ->with(['author', 'items', 'comments.author', 'media'])
             ->orderByDesc('is_pinned')
@@ -49,22 +52,24 @@ class DashboardController extends Controller
         return view('dashboard', [
             'calendar' => $calendar,
             'calendars' => $calendars,
+            'isSharedCalendar' => $isSharedCalendar,
+            'membersCount' => $membersCount,
             'events' => $entries->where('type', 'event')->values(),
             'notes' => $entries->whereIn('type', ['task', 'note'])->values(),
         ]);
     }
 
-    public function toggleItem(Request $request, EntryItem$item)
+    public function toggleItem(Request $request, EntryItem $item)
     {
         $item->update(['is_done' => !$item->is_done]);
         return response()->json(['is_done' => $item->is_done]);
     }
 
-    public function storeAttachment(Request $request, Entry$entry)
+    public function storeAttachment(Request $request, Entry $entry)
     {
         $request->validate(['file' => ['required', 'file', 'max:20480']]);
 
-        $media =$entry->addMediaFromRequest('file')->toMediaCollection('attachments');
+        $media = $entry->addMediaFromRequest('file')->toMediaCollection('attachments');
 
         return response()->json([
             'id' => $media->id,
@@ -74,17 +79,18 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function storeComment(Request $request, Entry$entry)
+    public function storeComment(Request $request, Entry $entry)
     {
         $request->validate(['body' => ['required', 'string', 'max:1000']]);
 
-        $comment =$entry->comments()->create([
+        $comment = $entry->comments()->create([
             'user_id' => $request->user()->id,
             'body' => $request->body,
         ]);
 
         return response()->json($comment->load('author'));
     }
+
     public function destroyComment(Request $request, Comment $comment)
     {
         $entry = $comment->entry;
