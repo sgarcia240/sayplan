@@ -86,12 +86,11 @@
                         <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
                             {{ mb_substr(auth()->user()->name, 0, 1) }}
                         </span>
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
-                            @csrf
-                            <button type="submit" class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                                Salir
-                            </button>
-                        </form>
+                        <button type="button"
+                                @click="showLogoutModal = true"
+                                class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200 transition">
+                            Salir
+                        </button>
                     </div>
                 </div>
             </div>
@@ -172,13 +171,12 @@
                     <span class="text-xs font-semibold text-slate-800 max-w-[90px] truncate">
                         {{ auth()->user()->name }}
                     </span>
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
-                        @csrf
-                        <button type="submit" title="Cerrar sesión"
+                    <button type="button"
+                            @click="showLogoutModal = true"
+                            title="Cerrar sesión"
                             class="text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition whitespace-nowrap">
-                            Salir
-                        </button>
-                    </form>
+                        Salir
+                    </button>
                 </div>
             </div>
         </div>
@@ -853,6 +851,45 @@
             </div>
         </div>
     </div>
+    <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
+    <div x-show="showLogoutModal" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="showLogoutModal = false">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
+                        👋
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base text-slate-900">
+                            ¿Cerrar sesión?
+                        </h3>
+                        <p class="text-xs text-slate-500">
+                            Tendrás que volver a iniciar sesión para ver tus calendarios.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" @click="showLogoutModal = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button"
+                        @click="showLogoutModal = false"
+                        class="flex-1 sm:flex-initial px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+
+                <form method="POST" action="{{ route('logout') }}" class="flex-1 sm:flex-initial">
+                    @csrf
+                    <button type="submit"
+                            class="w-full px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition">
+                        Sí, salir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL INDEPENDIENTE: CREAR NUEVO CALENDARIO -->
     <div x-show="showCreateCalendar" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showCreateCalendar = false">
@@ -1126,6 +1163,7 @@
                 voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
                 showGoogleSharedWarn1: false,
                 showGoogleSharedWarn2: false,
+                showLogoutModal: false,
 
                 init() {
                     // Detectar si ya está instalada como app (standalone)
