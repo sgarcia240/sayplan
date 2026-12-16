@@ -37,8 +37,8 @@
         @endphp
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
             <!-- BLOQUE SUPERIOR EN MÓVIL (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
-            <div class="flex items-center justify-between gap-2 min-w-0">
-                <div class="flex items-center gap-2 min-w-0">
+            <div class="flex items-center justify-between gap-2 min-w-0 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0"
                          style="background-color: {{ $calendar->color ?: '#2563EB' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -46,14 +46,14 @@
                         </svg>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0">
+                    <div class="flex flex-col min-w-0">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
                             <select onchange="window.location.href='?calendar_id='+this.value"
-                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[155px] sm:max-w-[220px]">
+                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[175px] sm:max-w-[215px] leading-tight">
                                 @foreach($calendars as $cal)
                                     <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
-                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id())@endif
+                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id()) (de {{ $cal->owner->name ?? 'otro' }})@endif
                                     </option>
                                 @endforeach
                             </select>
@@ -61,9 +61,8 @@
 
                         @if((int) $calendar->owner_id !== (int) auth()->id())
                             <span title="Calendario compartido por {{ $calendar->owner->name ?? 'otro usuario' }}"
-                                  class="inline-flex items-center gap-1 self-start sm:self-auto rounded-full bg-slate-100 border border-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-600 max-w-[165px] sm:max-w-[200px] truncate">
-                                <span class="shrink-0">👤</span>
-                                <span class="truncate">De <strong class="font-semibold text-slate-800">{{ $calendar->owner->name ?? 'Usuario' }}</strong></span>
+                                  class="text-[11px] font-medium text-slate-500 pl-4 truncate leading-tight">
+                                👤 Compartido por <strong class="font-semibold text-slate-700">{{ $calendar->owner->name ?? 'Usuario' }}</strong>
                             </span>
                         @endif
                     </div>
@@ -74,12 +73,12 @@
                         x-show="canInstallPwa"
                         x-cloak
                         @click="triggerInstallPwa()"
-                        title="Instalar SayPlan en el móvil"
-                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
+                        title="Instalar SayPlan"
+                        class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                         </svg>
-                        <span class="hidden xs:inline sm:inline">Instalar app</span>
+                        <span class="hidden sm:inline lg:hidden xl:inline">Instalar</span>
                     </button>
 
                     <!-- Usuario solo visible aquí en móvil para no saturar la fila de botones -->
@@ -98,7 +97,7 @@
             </div>
 
             <!-- BLOQUE DE ACCIONES + ESTADO GOOGLE + USUARIO EN ESCRITORIO -->
-            <div class="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 flex-wrap">
+            <div class="flex items-center justify-between md:justify-end gap-1.5 flex-wrap md:flex-nowrap min-w-0">
                 <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
                     class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>➕</span><span>Nuevo</span>
@@ -119,22 +118,22 @@
                 @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
                     <a href="{{ route('admin.users.index') }}" title="Gestionar usuarios"
                         class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                        <span>🛡️</span><span class="hidden sm:inline">Usuarios</span>
+                        <span>🛡️</span><span class="hidden lg:inline">Usuarios</span>
                     </a>
                 @endif
 
                 <button type="button" @click="showHelp = true" title="Cómo funciona SayPlan"
                     class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                    <span>💡</span><span class="hidden lg:inline">Cómo funciona</span>
+                    <span>💡</span><span class="hidden xl:inline">Cómo funciona</span>
                 </button>
 
-                <button type="button" @click="showInvite = true" title="Compartir calendario"
+                <button type="button" @click="showInvite = true" title="Compartir calendario ({{ $calendar->invite_code }})"
                     class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>👥</span><span class="hidden sm:inline">Compartir</span>
-                    <span class="hidden xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
+                    <span class="hidden 2xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
                 </button>
 
-               <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
+                <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
                 @if($googleConnected)
                     <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
                          title="Sincronizado con Google Calendar">
@@ -164,12 +163,13 @@
                         </a>
                     @endif
                 @endif
+
                 <!-- Usuario visible en escritorio en la misma línea -->
                 <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
                     <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center uppercase shrink-0">
                         {{ mb_substr(auth()->user()->name, 0, 1) }}
                     </span>
-                    <span class="text-xs font-semibold text-slate-800 max-w-[100px] truncate">
+                    <span class="text-xs font-semibold text-slate-800 max-w-[90px] truncate">
                         {{ auth()->user()->name }}
                     </span>
                     <form method="POST" action="{{ route('logout') }}" class="inline">
@@ -181,7 +181,6 @@
                     </form>
                 </div>
             </div>
-
         </div>
     </header>
        <div x-show="showIosInstallHelp" x-cloak @click.away="showIosInstallHelp = false"
