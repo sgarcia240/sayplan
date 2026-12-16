@@ -55,18 +55,52 @@ class CalendarController extends Controller
 
         return redirect()->route('dashboard', ['calendar_id' => $calendar->id]);
     }
-    public function destroy(Request $request, Calendar $calendar)
-{
-    $user = $request->user();
+        public function destroy(Request $request, Calendar $calendar)
+    {
+        $user = $request->user();
 
-    abort_unless((int) $calendar->owner_id === (int) $user->id, 403, 'Solo el creador puede eliminar este calendario.');
+        abort_unless((int) $calendar->owner_id === (int) $user->id, 403, 'Solo el creador puede eliminar este calendario.');
 
-    if ($user->calendars()->count() <= 1) {
-        return back()->with('error', 'No puedes eliminar tu único calendario.');
+        if ($user->calendars()->count() <= 1) {
+            return back()->with('error', 'No puedes eliminar tu único calendario.');
+        }
+
+        $calendar->delete();
+
+        return redirect()->route('dashboard')->with('success', 'Calendario eliminado correctamente.');
     }
+            public function leave(Request $request, Calendar $calendar)
+    {
+        $user = $request->user();
 
-    $calendar->delete();
+        abort_unless(
+            $calendar->members()->where('user_id', $user->id)->exists(),
+            403
+        );
 
-    return redirect()->route('dashboard')->with('success', 'Calendario eliminado correctamente.');
-}
+        if ((int) $calendar->owner_id === (int) $user->id) {
+            return back()->withErrors([
+                'calendar' => 'Eres el creador de este calendario. Si quieres borrarlo, usa el botón Eliminar.',
+            ]);
+        }
+
+        // Desvincular solo al usuario actual del calendario compartido
+        $calendar->members()->detach($user->id);
+
+        // Buscar otro calendario del usuario o crearle uno personal si era el único
+        $nextCalendar = $user->calendars()->first();
+
+        if (! $nextCalendar) {
+            $nextCalendar = Calendar::create([
+                'owner_id' => $user->id,
+                'name' => 'Mi calendario',
+                'color' => '#2563EB',
+            ]);
+            $nextCalendar->members()->attach($user->id, ['role' => 'owner']);
+        }
+
+        return redirect()
+            ->route('dashboard', ['calendar' => $nextCalendar->id])
+            ->with('status', "Has dejado de ver el calendario «{$calendar->name}».");
+    }
 }

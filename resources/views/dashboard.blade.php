@@ -91,6 +91,11 @@
                         class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                         <span>🗑️</span><span>Eliminar</span>
                     </button>
+                @elseif((int) $calendar->owner_id !== (int) auth()->id())
+                    <button type="button" @click="showLeaveCalendar = true" title="Dejar de ver este calendario compartido"
+                        class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        <span>🚪</span><span>Abandonar</span>
+                    </button>
                 @endif
 
                 @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
@@ -805,6 +810,48 @@
             </form>
         </div>
     </div>
+    <!-- MODAL ABANDONAR CALENDARIO COMPARTIDO -->
+    <div x-show="showLeaveCalendar" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="if (!leavingCalendar) showLeaveCalendar = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                    🚪
+                </div>
+                <div>
+                    <h3 class="font-display font-bold text-base text-slate-900">Dejar de ver este calendario</h3>
+                    <p class="text-xs text-slate-500">{{ $calendar->name }}</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-600">
+                Este calendario compartido desaparecerá de tu lista, pero <strong>seguirá intacto para su creador y el resto de miembros</strong>. Podrás volver a unirte en cualquier momento con su código de invitación.
+            </p>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button"
+                        @click="showLeaveCalendar = false"
+                        :disabled="leavingCalendar"
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                    Cancelar
+                </button>
+
+                <form method="POST"
+                      action="{{ route('calendars.leave', $calendar) }}"
+                      @submit="leavingCalendar = true">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            :disabled="leavingCalendar"
+                            class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold disabled:opacity-50 transition">
+                        <span x-show="!leavingCalendar">Dejar de ver</span>
+                        <span x-show="leavingCalendar">Saliendo...</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL DE INVITACIÓN, UNIRSE Y SINCRONIZAR -->
     <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
@@ -936,6 +983,8 @@
                 newComment: '',
                 showCreateCalendar: false,
                 showDeleteCalendar: false,
+                showLeaveCalendar: false,
+                leavingCalendar: false,
                 showDisconnectGoogle: false,
                 disconnectingGoogle: false,
                 deletingCalendar: false,

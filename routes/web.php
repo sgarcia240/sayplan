@@ -37,6 +37,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/comments/{comment}', [DashboardController::class, 'destroyComment'])->name('comments.destroy');
     Route::post('/calendars/{calendar}/google/pull', [CalendarSyncController::class, 'pullGoogle'])
     ->name('calendars.google.pull');
+    Route::delete('/calendars/{calendar}/leave', [CalendarController::class, 'leave'])
+    ->name('calendars.leave');
+    
 });
 
 require __DIR__.'/auth.php';
