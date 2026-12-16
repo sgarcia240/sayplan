@@ -53,7 +53,7 @@
                                     class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[175px] sm:max-w-[215px] leading-tight">
                                 @foreach($calendars as $cal)
                                     <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
-                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id()) (de {{ $cal->owner->name ?? 'otro' }})@endif
+                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id())@endif
                                     </option>
                                 @endforeach
                             </select>
