@@ -93,14 +93,17 @@ class CalendarController extends Controller
         if (! $nextCalendar) {
             $nextCalendar = Calendar::create([
                 'owner_id' => $user->id,
-                'name' => 'Mi calendario',
+                'name' => 'Mi SayPlan',
                 'color' => '#2563EB',
             ]);
-            $nextCalendar->members()->attach($user->id, ['role' => 'owner']);
+            $nextCalendar->members()->attach($user->id, [
+                'role' => 'admin',
+                'member_color' => '#2563EB',
+            ]);
         }
 
         return redirect()
-            ->route('dashboard', ['calendar' => $nextCalendar->id])
+            ->route('dashboard', ['calendar_id' => $nextCalendar->id])
             ->with('status', "Has dejado de ver el calendario «{$calendar->name}».");
     }
 }

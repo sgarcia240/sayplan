@@ -12,11 +12,14 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $user =$request->user();
+        $user = $request->user();
+
+        $calendars = $user->calendars()->with('owner:id,name')->get();
+        $calendar = $calendars->first();
 
         // Si el usuario aún no tiene calendarios, le creamos uno personal/compartible al instante
-        $calendar =$user->calendars()->first();
-        if (! $calendar) {$calendar = Calendar::create([
+        if (! $calendar) {
+            $calendar = Calendar::create([
                 'owner_id' => $user->id,
                 'name' => 'Mi SayPlan',
                 'color' => '#2563EB',
@@ -25,16 +28,19 @@ class DashboardController extends Controller
                 'role' => 'admin',
                 'member_color' => '#2563EB',
             ]);
+            $calendar->load('owner:id,name');
+            $calendars = collect([$calendar]);
         }
 
         // Si cambió de calendario desde el selector superior
-        if ($request->filled('calendar_id')) {$selected = $user->calendars()->where('calendars.id',$request->calendar_id)->first();
+        if ($request->filled('calendar_id')) {
+            $selected = $calendars->firstWhere('id', (int) $request->calendar_id);
             if ($selected) {
-                $calendar =$selected;
+                $calendar = $selected;
             }
         }
 
-        $entries =$calendar->entries()
+        $entries = $calendar->entries()
             ->with(['author', 'items', 'comments.author', 'media'])
             ->orderByDesc('is_pinned')
             ->orderByRaw('COALESCE(starts_at, created_at) ASC')
@@ -42,7 +48,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'calendar' => $calendar,
-            'calendars' => $user->calendars,
+            'calendars' => $calendars,
             'events' => $entries->where('type', 'event')->values(),
             'notes' => $entries->whereIn('type', ['task', 'note'])->values(),
         ]);

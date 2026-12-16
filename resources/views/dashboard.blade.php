@@ -36,7 +36,6 @@
             ->exists();
         @endphp
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-
             <!-- BLOQUE SUPERIOR EN MÓVIL (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
             <div class="flex items-center justify-between gap-2 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
@@ -46,36 +45,55 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
                         </svg>
                     </div>
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
-                    <select onchange="window.location.href='?calendar_id='+this.value" class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[180px] sm:max-w-[220px]">
-                        @foreach($calendars as $cal)
-                            <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>● {{ $cal->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <button type="button"
-                    x-show="canInstallPwa"
-                    x-cloak
-                    @click="triggerInstallPwa()"
-                    title="Instalar SayPlan en el móvil"
-                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Instalar app</span>
-                </button>
 
-                <!-- Usuario solo visible aquí en móvil para no saturar la fila de botones -->
-                <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
-                    <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
-                        {{ mb_substr(auth()->user()->name, 0, 1) }}
-                    </span>
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
-                        @csrf
-                        <button type="submit" class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                            Salir
-                        </button>
-                    </form>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
+                            <select onchange="window.location.href='?calendar_id='+this.value"
+                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[155px] sm:max-w-[220px]">
+                                @foreach($calendars as $cal)
+                                    <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
+                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id()) (de {{ $cal->owner->name ?? 'otro' }})@endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        @if((int) $calendar->owner_id !== (int) auth()->id())
+                            <span title="Calendario compartido por {{ $calendar->owner->name ?? 'otro usuario' }}"
+                                  class="inline-flex items-center gap-1 self-start sm:self-auto rounded-full bg-slate-100 border border-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-600 max-w-[165px] sm:max-w-[200px] truncate">
+                                <span class="shrink-0">👤</span>
+                                <span class="truncate">De <strong class="font-semibold text-slate-800">{{ $calendar->owner->name ?? 'Usuario' }}</strong></span>
+                            </span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button"
+                        x-show="canInstallPwa"
+                        x-cloak
+                        @click="triggerInstallPwa()"
+                        title="Instalar SayPlan en el móvil"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span class="hidden xs:inline sm:inline">Instalar app</span>
+                    </button>
+
+                    <!-- Usuario solo visible aquí en móvil para no saturar la fila de botones -->
+                    <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
+                        <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
+                            {{ mb_substr(auth()->user()->name, 0, 1) }}
+                        </span>
+                        <form method="POST" action="{{ route('logout') }}" class="inline">
+                            @csrf
+                            <button type="submit" class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                                Salir
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
 
