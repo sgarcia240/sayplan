@@ -463,6 +463,13 @@
             </svg>
             <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
         </button>
+        <button type="button"
+        @click="openManual(tab === 'events' ? 'event' : 'list')"
+        title="Crear evento, nota o lista manualmente"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full shadow-xs transition whitespace-nowrap">
+            <span>✍️</span>
+            <span>Manual</span>
+        </button>
 
         <!-- Fila inferior: botón de respuesta hablada + pista visible de uso -->
         <div class="pointer-events-auto mt-2.5 flex flex-col items-center gap-1.5">
@@ -763,6 +770,124 @@
                 class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
                 ¡Entendido!
             </button>
+        </div>
+    </div>
+    <!-- MODAL CREAR EVENTO / NOTA / LISTA MANUALMENTE -->
+    <div x-show="showManualModal" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="showManualModal = false">
+        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0">
+                        ✍️
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base text-slate-900">Nueva entrada</h3>
+                        <p class="text-xs text-slate-500">En <strong>{{ $calendar->name }}</strong></p>
+                    </div>
+                </div>
+                <button type="button" @click="showManualModal = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <form @submit.prevent="saveManual()" class="space-y-4">
+                <!-- Selector de tipo -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" @click="manualForm.type = 'event'"
+                            :class="manualForm.type === 'event' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                            class="py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <span>📅</span><span>Evento</span>
+                    </button>
+                    <button type="button" @click="manualForm.type = 'list'"
+                            :class="manualForm.type === 'list' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                            class="py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <span>☑️</span><span>Lista</span>
+                    </button>
+                    <button type="button" @click="manualForm.type = 'note'"
+                            :class="manualForm.type === 'note' ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                            class="py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <span>📝</span><span>Nota</span>
+                    </button>
+                </div>
+
+                <!-- Título -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Título *</label>
+                    <input type="text" x-model="manualForm.title" required
+                           :placeholder="manualForm.type === 'event' ? 'Ej: Dentista, Cena con amigos...' : (manualForm.type === 'list' ? 'Ej: Lista de la compra...' : 'Ej: Idea para el viaje...')"
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none">
+                </div>
+
+                <!-- Campos solo para EVENTO -->
+                <div x-show="manualForm.type === 'event'" class="space-y-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" x-model="manualForm.is_all_day" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span>Todo el día</span>
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Inicio</label>
+                            <input type="datetime-local" x-model="manualForm.starts_at"
+                                   class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fin (opcional)</label>
+                            <input type="datetime-local" x-model="manualForm.ends_at"
+                                   class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lugar (opcional)</label>
+                        <input type="text" x-model="manualForm.location" placeholder="Dirección o sitio"
+                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Campos solo para LISTA -->
+                <div x-show="manualForm.type === 'list'" class="space-y-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+                    <label class="block text-xs font-semibold text-slate-700">Elementos de la lista</label>
+                    <template x-for="(item, idx) in manualForm.items" :key="idx">
+                        <div class="flex items-center gap-2">
+                            <input type="text"
+                                   x-model="manualForm.items[idx]"
+                                   @keydown.enter.prevent="addManualItem()"
+                                   placeholder="Escribe un elemento y pulsa Enter..."
+                                   class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none">
+                            <button type="button" @click="removeManualItem(idx)"
+                                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition"
+                                    title="Quitar elemento">
+                                &times;
+                            </button>
+                        </div>
+                    </template>
+                    <button type="button" @click="addManualItem()"
+                            class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 pt-1">
+                        <span>➕</span><span>Añadir otro elemento</span>
+                    </button>
+                </div>
+
+                <!-- Campo de texto para EVENTO o NOTA -->
+                <div x-show="manualForm.type !== 'list'">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1"
+                           x-text="manualForm.type === 'note' ? 'Contenido de la nota' : 'Detalles (opcional)'"></label>
+                    <textarea x-model="manualForm.content" rows="3" placeholder="Escribe aquí..."
+                              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="showManualModal = false"
+                            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" :disabled="savingManual"
+                            class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition">
+                        <span x-show="!savingManual">Guardar</span>
+                        <span x-show="savingManual">Guardando...</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
     <!-- MODAL 1 DE 2: ADVERTENCIA DE PRIVACIDAD AL SINCRONIZAR CALENDARIO COMPARTIDO -->
@@ -1159,6 +1284,18 @@
                 showGoogleSharedWarn1: false,
                 showGoogleSharedWarn2: false,
                 showLogoutModal: false,
+                showManualModal: false,
+                savingManual: false,
+                manualForm: {
+                    type: 'event',
+                    title: '',
+                    starts_at: '',
+                    ends_at: '',
+                    location: '',
+                    content: '',
+                    is_all_day: false,
+                    items: [''],
+                },
 
                 init() {
                     // Detectar si ya está instalada como app (standalone)
@@ -1936,6 +2073,87 @@
                     }
                 },
             };
+            openManual(defaultType = 'event') {
+    const pad = n => String(n).padStart(2, '0');
+    const base = this.selectedDate ? new Date(`${this.selectedDate}T09:00:00`) : new Date();
+    if (!this.selectedDate) {
+        base.setMinutes(0, 0, 0);
+        base.setHours(base.getHours() + 1);
+    }
+    const localStart = `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}T${pad(base.getHours())}:${pad(base.getMinutes())}`;
+
+    this.manualForm = {
+        type: defaultType,
+        title: '',
+        starts_at: localStart,
+        ends_at: '',
+        location: '',
+        content: '',
+        is_all_day: false,
+        items: [''],
+    };
+    this.showManualModal = true;
+},
+
+addManualItem() {
+    this.manualForm.items.push('');
+},
+
+removeManualItem(index) {
+    if (this.manualForm.items.length > 1) {
+        this.manualForm.items.splice(index, 1);
+    } else {
+        this.manualForm.items[0] = '';
+    }
+},
+
+async saveManual() {
+    if (!this.manualForm.title.trim() || this.savingManual) return;
+    this.savingManual = true;
+    try {
+        const isEvent = this.manualForm.type === 'event';
+        const isList = this.manualForm.type === 'list';
+
+        const payload = {
+            type: this.manualForm.type,
+            title: this.manualForm.title.trim(),
+            starts_at: isEvent && this.manualForm.starts_at ? new Date(this.manualForm.starts_at).toISOString() : null,
+            ends_at: isEvent && this.manualForm.ends_at ? new Date(this.manualForm.ends_at).toISOString() : null,
+            location: isEvent ? (this.manualForm.location.trim() || null) : null,
+            content: !isList ? (this.manualForm.content.trim() || null) : null,
+            is_all_day: isEvent ? Boolean(this.manualForm.is_all_day) : false,
+            items: isList ? this.manualForm.items.map(i => i.trim()).filter(Boolean) : [],
+        };
+
+        const res = await fetch(`/calendars/${this.calendarId}/entries`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+            const data = await res.json();
+            const entry = data.entry;
+            if (entry.type === 'event') {
+                this.events.unshift(entry);
+                this.tab = 'events';
+            } else {
+                this.notes.unshift(entry);
+                this.tab = 'notes';
+            }
+            this.showManualModal = false;
+        } else {
+            const err = await res.json().catch(() => ({}));
+            alert(err.message || 'No se pudo guardar la entrada.');
+        }
+    } finally {
+        this.savingManual = false;
+    }
+},
         }
     </script>
     <script>

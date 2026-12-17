@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
     ->name('calendars.google.pull');
     Route::delete('/calendars/{calendar}/leave', [CalendarController::class, 'leave'])
     ->name('calendars.leave');
+    Route::post('/calendars/{calendar}/entries', [EntryController::class, 'store'])->name('entries.store');
     
 });
 
