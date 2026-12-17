@@ -448,49 +448,52 @@
             </div>
         </div>
 
-        <!-- Botón principal híbrido: toque rápido o mantener pulsado -->
-        <div class="flex items-center gap-3 pointer-events-auto">
-            <button type="button"
-                @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
-                @pointerup.prevent="isPressing = false; onMicPressEnd()"
-                @pointercancel="isPressing = false"
-                @contextmenu.prevent
-                :disabled="processing"
-                :style="!recording ? `background-color: ${calendarColor};` : ''"
-                :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'hover:opacity-95 shadow-xl'"
-                class="select-none touch-none w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
-                <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-                </svg>
-                <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
-            </button>
+        <!-- DOCK INFERIOR MODERNO (Móvil y Escritorio) -->
+    <div class="fixed bottom-0 inset-x-0 z-40 pointer-events-none">
+        <!-- Degradado suave para que el scroll no corte bruscamente -->
+        <div class="h-6 bg-gradient-to-t from-slate-50/90 to-transparent"></div>
 
-            <button type="button"
-                @click="openManual(tab === 'events' ? 'event' : 'list')"
-                title="Crear evento, nota o lista manualmente"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2.5 rounded-full shadow-md transition whitespace-nowrap">
-                <span>✍️</span>
-                <span>Manual</span>
-            </button>
-        </div>
+        <div class="bg-white/90 backdrop-blur-lg border-t border-slate-200/80 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto">
+            <div class="max-w-md mx-auto flex items-center justify-between gap-3">
+                
+                <!-- Botón de Voz (Izquierda) -->
+                <button type="button"
+                    @click.stop="toggleVoiceFeedback()"
+                    :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
+                    :class="voiceEnabled
+                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                        : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200/70'"
+                    class="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-2 rounded-2xl border transition active:scale-95">
+                    <span class="text-base leading-none" x-text="voiceEnabled ? '🔊' : '🔇'"></span>
+                    <span class="text-[10px] font-bold leading-none" x-text="voiceEnabled ? 'Voz ON' : 'Voz OFF'"></span>
+                </button>
 
-        <!-- Fila inferior: botón de respuesta hablada + pista visible de uso -->
-        <div class="pointer-events-auto mt-2.5 flex flex-col items-center gap-1.5">
-            <button type="button"
-                @click.stop="toggleVoiceFeedback()"
-                :title="voiceEnabled ? 'Silenciar respuestas de voz' : 'Activar respuestas de voz'"
-                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-xs transition cursor-pointer"
-                :class="voiceEnabled
-                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'">
-                <span x-text="voiceEnabled ? '🔊 Voz activa' : '🔇 Voz silenciada'"></span>
-            </button>
+                <!-- Micrófono Principal (Centro, ligeramente elevado) -->
+                <button type="button"
+                    @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
+                    @pointerup.prevent="isPressing = false; onMicPressEnd()"
+                    @pointercancel="isPressing = false"
+                    @contextmenu.prevent
+                    :disabled="processing"
+                    :style="!recording ? `background-color: ${calendarColor};` : ''"
+                    :class="recording ? 'bg-red-500 scale-105 ring-4 ring-red-500/25' : 'hover:opacity-95 shadow-lg shadow-blue-600/25'"
+                    class="select-none touch-none -mt-5 w-16 h-16 shrink-0 rounded-full text-white flex items-center justify-center border-4 border-white transition-all duration-200">
+                    <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                    </svg>
+                    <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
+                </button>
 
-            <button type="button"
-                @click="showHelp = true"
-                class="px-3 py-1 rounded-full bg-white/90 border border-slate-200/80 shadow-2xs text-[11px] text-slate-600 hover:text-slate-900 transition">
-                <strong>1 toque:</strong> envía al callar · <strong>Mantén pulsado:</strong> frases con pausas
-            </button>
+                <!-- Botón Manual (Derecha) -->
+                <button type="button"
+                    @click="openManual(tab === 'events' ? 'event' : 'list')"
+                    title="Crear evento, nota o lista manualmente"
+                    class="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 px-2 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition active:scale-95">
+                    <span class="text-base leading-none">✍️</span>
+                    <span class="text-[10px] font-bold leading-none">Manual</span>
+                </button>
+
+            </div>
         </div>
     </div>
     
