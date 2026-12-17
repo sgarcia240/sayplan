@@ -230,61 +230,85 @@
         </div>
     </div>
 
-    <!-- PESTAÑA 1: AGENDA CON CALENDARIO MENSUAL -->
-    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-2" x-show="tab === 'events'">
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="font-display font-bold text-base sm:text-lg capitalize text-slate-900" x-text="monthLabel"></h2>
+   <!-- PESTAÑA 1: AGENDA CON CALENDARIO MENSUAL MODERNO -->
+    <main class="max-w-3xl mx-auto px-4 space-y-5 mt-2 pb-28" x-show="tab === 'events'">
+        <!-- Tarjeta del calendario -->
+        <div class="relative overflow-hidden bg-white/95 backdrop-blur-md rounded-[2rem] shadow-[0_12px_40px_rgba(15,23,42,0.06)] border border-slate-200/80">
+            <!-- Cabecera con degradado sutil del color del calendario -->
+            <div class="px-5 pt-5 pb-4 flex items-center justify-between border-b border-slate-100"
+                 :style="`background: linear-gradient(135deg, ${calendarColor}14 0%, #ffffff 70%);`">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Agenda</p>
+                    <h2 class="font-display font-extrabold text-lg sm:text-xl capitalize text-slate-900 leading-tight mt-0.5"
+                        x-text="monthLabel"></h2>
+                </div>
+
                 <div class="flex items-center gap-1.5">
                     <button type="button" @click="goToday()"
-                        class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                        :style="`color: ${calendarColor}; background-color: ${calendarColor}14; border-color: ${calendarColor}30;`"
+                        class="text-xs font-bold px-3 py-1.5 rounded-full border transition active:scale-95 hover:opacity-85">
                         Hoy
                     </button>
-                    <button type="button" @click="prevMonth()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-                        </svg>
-                    </button>
-                    <button type="button" @click="nextMonth()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
-                        </svg>
-                    </button>
+                    <div class="flex items-center bg-slate-100/90 rounded-full p-0.5 border border-slate-200/70">
+                        <button type="button" @click="prevMonth()"
+                            class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs transition active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                            </svg>
+                        </button>
+                        <button type="button" @click="nextMonth()"
+                            class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs transition active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+            <!-- Días de la semana -->
+            <div class="px-3 pt-4 pb-2 grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wider">
+                <span class="text-slate-400">Lun</span>
+                <span class="text-slate-400">Mar</span>
+                <span class="text-slate-400">Mié</span>
+                <span class="text-slate-400">Jue</span>
+                <span class="text-slate-400">Vie</span>
+                <span class="text-slate-300">Sáb</span>
+                <span class="text-slate-300">Dom</span>
             </div>
 
-            <div class="grid grid-cols-7 gap-1">
+            <!-- Cuadrícula de días -->
+            <div class="px-3 pb-4 grid grid-cols-7 gap-1 sm:gap-1.5">
                 <template x-for="(cell, idx) in calendarDays" :key="idx">
                     <button type="button"
                         @click="selectDate(cell.dateStr)"
                         :style="selectedDate === cell.dateStr
-                            ? `background-color: ${calendarColor}; color: #ffffff;`
-                            : (cell.isToday ? `background-color: ${calendarColor}15; color: ${calendarColor}; box-shadow: inset 0 0 0 1px ${calendarColor}40;` : '')"
+                            ? `background: linear-gradient(145deg, ${calendarColor}, ${calendarColor}dd); color: #ffffff; box-shadow: 0 8px 18px -4px ${calendarColor}66;`
+                            : (cell.isToday ? `background-color: ${calendarColor}12; color: ${calendarColor}; box-shadow: inset 0 0 0 1.5px ${calendarColor};` : '')"
                         :class="{
-                            'opacity-35': !cell.inMonth,
-                            'shadow-md': selectedDate === cell.dateStr,
-                            'font-bold': cell.isToday && selectedDate !== cell.dateStr,
+                            'opacity-30': !cell.inMonth,
+                            'scale-[1.03] z-10': selectedDate === cell.dateStr,
+                            'font-extrabold': cell.isToday && selectedDate !== cell.dateStr,
                             'hover:bg-slate-50 text-slate-800': selectedDate !== cell.dateStr && !cell.isToday
                         }"
-                        class="min-h-[54px] sm:min-h-[68px] p-1 rounded-2xl flex flex-col items-center justify-start transition relative">
+                        class="min-h-[54px] sm:min-h-[72px] p-1 sm:p-1.5 rounded-2xl flex flex-col items-center justify-start transition-all duration-150 active:scale-95 relative">
 
-                        <span class="text-xs font-semibold mt-0.5" x-text="cell.day"></span>
+                        <span class="text-xs sm:text-sm font-bold leading-none mt-1" x-text="cell.day"></span>
 
-                        <div class="w-full mt-1 space-y-0.5 overflow-hidden">
+                        <!-- Eventos -->
+                        <div class="w-full mt-1.5 space-y-0.5 overflow-hidden">
+                            <!-- Escritorio: chips con título -->
                             <template x-for="ev in cell.events.slice(0, 2)" :key="ev.id">
                                 <div :style="selectedDate === cell.dateStr
-                                        ? 'background-color: rgba(255,255,255,0.25); color: #ffffff;'
-                                        : `background-color: ${calendarColor}20; color: ${calendarColor};`"
+                                        ? 'background-color: rgba(255,255,255,0.22); color: #ffffff;'
+                                        : `background-color: ${calendarColor}18; color: ${calendarColor};`"
                                     class="hidden sm:block text-[10px] font-semibold truncate px-1.5 py-0.5 rounded-md text-left"
                                     x-text="ev.title">
                                 </div>
                             </template>
 
-                            <div class="flex sm:hidden items-center justify-center gap-0.5 mt-1" x-show="cell.events.length > 0">
+                            <!-- Móvil: hasta 3 puntitos indicadores -->
+                            <div class="flex sm:hidden items-center justify-center gap-0.5 mt-0.5" x-show="cell.events.length > 0">
                                 <template x-for="ev in cell.events.slice(0, 3)" :key="ev.id">
                                     <span :style="selectedDate === cell.dateStr ? 'background-color: #ffffff;' : `background-color: ${calendarColor};`"
                                         class="w-1.5 h-1.5 rounded-full"></span>
@@ -296,81 +320,112 @@
             </div>
         </div>
 
+        <!-- Cabecera de la lista de planes -->
         <div class="flex items-center justify-between px-1">
-            <h3 class="font-display font-bold text-sm text-slate-700 capitalize" x-text="selectedDateLabel"></h3>
+            <h3 class="font-display font-bold text-sm text-slate-800 capitalize" x-text="selectedDateLabel"></h3>
             <button type="button" x-show="selectedDate" @click="selectedDate = null"
-                class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
                 Ver todo el mes
             </button>
         </div>
 
+        <!-- Lista de eventos -->
         <div class="space-y-3">
             <template x-if="filteredEvents.length === 0">
-                <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-10 px-4 text-slate-400">
-                    <p class="text-sm font-medium text-slate-500">Sin planes para esta fecha</p>
-                    <p class="text-xs mt-1">Pulsa el micrófono de abajo y dicta un plan</p>
+                <div class="bg-white/70 border border-dashed border-slate-200 rounded-3xl text-center py-10 px-4 text-slate-400">
+                    <p class="text-sm font-semibold text-slate-600">Sin planes para esta fecha</p>
+                    <p class="text-xs mt-1">Pulsa el micrófono o <strong>Manual</strong> abajo para añadir uno</p>
                 </div>
             </template>
 
             <template x-for="entry in filteredEvents" :key="entry.id">
-    <div @click="openEntry(entry)" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 active:scale-[0.99] transition cursor-pointer">
-        <div class="flex items-start justify-between gap-2">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider" :style="`color: ${calendarColor}`" x-text="formatDate(entry)"></span>
-                    <span x-show="entry.is_all_day" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Todo el día</span>
+                <div @click="openEntry(entry)"
+                     :style="`border-left-color: ${calendarColor};`"
+                     class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 hover:shadow-md hover:border-slate-200 active:scale-[0.99] transition cursor-pointer">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                                      :style="`background-color: ${calendarColor}14; color: ${calendarColor};`"
+                                      x-text="formatDate(entry)"></span>
+                                <span x-show="entry.is_all_day"
+                                      class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                                    Todo el día
+                                </span>
+                            </div>
+                            <h3 class="font-bold text-base text-slate-900 mt-1.5 leading-snug" x-text="entry.title"></h3>
+                            <a x-show="entry.location"
+                               :href="googleMapsUrl(entry.location)"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               @click.stop
+                               class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline mt-1">
+                                <span>📍</span>
+                                <span x-text="entry.location"></span>
+                                <span class="text-[10px] opacity-75">↗</span>
+                            </a>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400 mr-1">
+                                <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
+                                <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
+                            </div>
+                            <button type="button" @click.stop="openEdit(entry)" title="Editar evento"
+                                class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
+                                ✏️
+                            </button>
+                            <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
+                                class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <h3 class="font-bold text-base text-slate-900 mt-0.5" x-text="entry.title"></h3>
-                <a x-show="entry.location"
-                   :href="googleMapsUrl(entry.location)"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   @click.stop
-                   class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline mt-1">
-                    <span>📍</span>
-                    <span x-text="entry.location"></span>
-                    <span class="text-[10px] opacity-75">↗</span>
-                </a>
-            </div>
-            <div class="flex items-center gap-1">
-                <div class="flex items-center gap-1.5 text-xs text-slate-400 mr-1">
-                    <span x-show="entry.media && entry.media.length" x-text="'📎 ' + entry.media.length"></span>
-                    <span x-show="entry.comments && entry.comments.length" x-text="'💬 ' + entry.comments.length"></span>
-                </div>
-                <button type="button" @click.stop="openEdit(entry)" title="Editar evento"
-                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
-                    ✏️
-                </button>
-                <button type="button" @click.stop="askDelete(entry)" title="Eliminar evento"
-                    class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
-                    🗑️
-                </button>
-            </div>
-        </div>
-    </div>
-</template>
+            </template>
         </div>
     </main>
 
    <!-- PESTAÑA 2: NOTAS Y LISTAS COMPARTIDAS -->
-    <main class="max-w-3xl mx-auto px-4 space-y-3 mt-2" x-show="tab === 'notes'" x-cloak>
-        <div class="bg-slate-100/80 border border-slate-200/70 rounded-xl px-3.5 py-2 text-xs text-slate-600 flex items-center justify-between">
-            <span>💡 Aquí se guardan tus listas de compra y recordatorios sin fecha. Toca una tarjeta para añadir fotos, PDFs o comentarios.</span>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-2 pb-28" x-show="tab === 'notes'" x-cloak>
+        <!-- Banner de ayuda sutil -->
+        <div class="rounded-2xl px-4 py-2.5 text-xs text-slate-600 flex items-center gap-2.5 border border-slate-200/70 shadow-2xs"
+             :style="`background: linear-gradient(135deg, ${calendarColor}10 0%, #ffffff 70%);`">
+            <span class="text-base shrink-0">💡</span>
+            <span>Aquí se guardan tus listas y recordatorios sin fecha. Toca una tarjeta para añadir fotos, PDFs o comentarios.</span>
         </div>
 
+        <!-- Estado vacío -->
         <template x-if="notes.length === 0">
-            <div class="bg-white/60 border border-dashed border-slate-200 rounded-2xl text-center py-12 px-4 text-slate-400">
-                <p class="text-sm font-medium text-slate-500">Sin notas ni listas todavía</p>
-                <p class="text-xs mt-1">Pulsa el micrófono y di: "Comprar leche, huevos y pan"</p>
+            <div class="bg-white/70 border border-dashed border-slate-200 rounded-3xl text-center py-12 px-4 text-slate-400">
+                <div class="text-3xl mb-2">📝</div>
+                <p class="text-sm font-semibold text-slate-600">Sin notas ni listas todavía</p>
+                <p class="text-xs mt-1">Pulsa el micrófono y di: «Comprar leche, huevos y pan»</p>
             </div>
         </template>
 
+        <!-- Tarjetas de notas y listas -->
         <template x-for="entry in notes" :key="entry.id">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                <div class="flex items-start justify-between gap-2">
-                    <div @click="openEntry(entry)" class="flex-1 cursor-pointer">
-                        <h3 class="font-bold text-base text-slate-900" x-text="entry.title"></h3>
-                        <span class="text-[11px] text-slate-400 block" x-text="entry.author?.name ? 'Por ' + entry.author.name : ''"></span>
+            <div :style="`border-left-color: ${calendarColor};`"
+                 class="bg-white/95 backdrop-blur-sm p-4 rounded-3xl shadow-sm border border-slate-200/70 border-l-4 hover:shadow-md transition">
+                
+                <!-- Cabecera de la tarjeta -->
+                <div class="flex items-start justify-between gap-3">
+                    <div @click="openEntry(entry)" class="flex-1 min-w-0 cursor-pointer">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                                  :style="`background-color: ${calendarColor}14; color: ${calendarColor};`"
+                                  x-text="(entry.items && entry.items.length) ? '☑️ Lista' : '📝 Nota'"></span>
+                            <span x-show="entry.items && entry.items.length"
+                                  class="text-[10px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full"
+                                  x-text="entry.items.filter(i => i.is_done).length + '/' + entry.items.length + ' hechos'"></span>
+                        </div>
+
+                        <h3 class="font-bold text-base text-slate-900 leading-snug" x-text="entry.title"></h3>
+                        <span x-show="entry.author?.name"
+                              class="text-[11px] text-slate-400 block mt-0.5"
+                              x-text="'Por ' + entry.author.name"></span>
+
                         <a x-show="entry.location"
                            :href="googleMapsUrl(entry.location)"
                            target="_blank"
@@ -382,35 +437,49 @@
                             <span class="text-[10px] opacity-75">↗</span>
                         </a>
                     </div>
+
                     <div class="flex items-center gap-1 shrink-0">
                         <button type="button" @click.stop="openEdit(entry)" title="Editar nota o lista"
-                            class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                            class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
                             ✏️
                         </button>
                         <button type="button" @click.stop="askDelete(entry)" title="Eliminar nota o lista"
-                            class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                            class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition">
                             🗑️
                         </button>
                     </div>
                 </div>
 
-                <p x-show="entry.content" @click="openEntry(entry)" class="text-sm text-slate-600 mt-1.5 cursor-pointer" x-text="entry.content"></p>
+                <!-- Contenido de texto (notas) -->
+                <p x-show="entry.content" @click="openEntry(entry)"
+                   class="text-sm text-slate-600 mt-2 leading-relaxed cursor-pointer"
+                   x-text="entry.content"></p>
 
-                <ul x-show="entry.items && entry.items.length" class="mt-3 space-y-2 border-t border-slate-100 pt-2">
+                <!-- Lista de tareas/compra -->
+                <ul x-show="entry.items && entry.items.length"
+                    class="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
                     <template x-for="item in entry.items" :key="item.id">
-                        <li @click="toggleItem(item)" class="flex items-center gap-2.5 text-sm cursor-pointer">
-                            <input type="checkbox" :checked="item.is_done" class="w-4 h-4 rounded text-blue-600 pointer-events-none">
-                            <span :class="item.is_done ? 'line-through text-slate-400' : 'text-slate-800'" x-text="item.text"></span>
+                        <li @click="toggleItem(item)"
+                            class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-50 transition text-sm cursor-pointer">
+                            <span class="w-5 h-5 rounded-full flex items-center justify-center border-2 transition shrink-0"
+                                  :style="item.is_done ? `background-color: ${calendarColor}; border-color: ${calendarColor};` : 'border-slate-300'">
+                                <svg x-show="item.is_done" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </span>
+                            <span :class="item.is_done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'"
+                                  x-text="item.text"></span>
                         </li>
                     </template>
                 </ul>
 
                 <!-- Comentarios visibles directamente en la tarjeta -->
-                <div x-show="entry.comments && entry.comments.length" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5" @click.stop>
+                <div x-show="entry.comments && entry.comments.length"
+                     class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5" @click.stop>
                     <template x-for="comment in (entry.comments || [])" :key="comment.id">
-                        <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
-                            <div>
-                                <span class="font-semibold text-slate-900" x-text="(comment.author?.name || 'Usuario') + ':'"></span>
+                        <div class="bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
+                            <div class="leading-relaxed">
+                                <span class="font-bold text-slate-900" x-text="(comment.author?.name || 'Usuario') + ':'"></span>
                                 <span class="text-slate-700" x-text="comment.body"></span>
                             </div>
                             <button type="button"
@@ -423,9 +492,12 @@
                     </template>
                 </div>
 
-                <div @click="openEntry(entry)" class="mt-3 pt-2 border-t border-slate-50 flex justify-between text-xs text-slate-400 cursor-pointer">
-                    <span class="font-medium" :style="`color: ${calendarColor}`">+ Añadir foto / PDF / comentar</span>
-                    <span x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
+                <!-- Pie de tarjeta -->
+                <div @click="openEntry(entry)"
+                     class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs cursor-pointer">
+                    <span class="font-bold" :style="`color: ${calendarColor}`">+ Añadir foto / PDF / comentar</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]"
+                          x-text="((entry.media?.length || 0) + (entry.comments?.length || 0)) + ' adjuntos'"></span>
                 </div>
             </div>
         </template>
