@@ -28,7 +28,7 @@
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
 <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
         @php
         $googleConnected = \App\Models\CalendarConnection::where('user_id', auth()->id())
             ->where('calendar_id', $calendar->id)
