@@ -34,74 +34,170 @@
     </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased"
-      x-data="{ mode: '{{ request('code') || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}' }">
+      x-data="{
+          mode: '{{ request('code') || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}',
+          demo: 'event'
+      }">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
         
-        <!-- PANEL IZQUIERDO: Branding + Demo Visual Voice-First -->
-        <div class="lg:w-1/2 bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 text-white p-8 sm:p-12 lg:p-16 flex flex-col justify-between relative overflow-hidden">
+        <!-- PANEL IZQUIERDO: Branding + Demo Interactiva + Funcionalidades -->
+        <div class="lg:w-1/2 bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 text-white p-7 sm:p-12 lg:p-14 flex flex-col justify-between relative overflow-hidden">
             
             <!-- Efectos de luz de fondo -->
             <div class="absolute -top-24 -left-24 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute bottom-0 right-0 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
-            <!-- Logo SayPlan -->
-            <div class="relative z-10 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-                    </svg>
+            <!-- Cabecera: Logo + Badge -->
+            <div class="relative z-10 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                        </svg>
+                    </div>
+                    <span class="font-display font-extrabold text-2xl tracking-tight">SayPlan</span>
                 </div>
-                <span class="font-display font-extrabold text-2xl tracking-tight">SayPlan</span>
+
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-blue-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Acceso privado
+                </span>
             </div>
 
-            <!-- Propuesta de valor + Tarjeta interactiva de ejemplo -->
-            <div class="relative z-10 my-12 lg:my-0 space-y-8 max-w-lg">
-                <div class="space-y-4">
-                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-200">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Acceso privado por invitación
-                    </span>
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12]">
+            <!-- Propuesta de valor + Demo Interactiva + Features -->
+            <div class="relative z-10 my-10 lg:my-8 space-y-6 max-w-lg">
+                <div class="space-y-3">
+                    <h1 class="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12]">
                         Dilo en voz alta. <br>
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Ya está agendado.</span>
                     </h1>
-                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
-                        Olvídate de rellenar formularios eternos. Graba una nota rápida de 3 segundos y SayPlan crea eventos, listas de compra y avisos para toda tu familia o pareja.
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        Olvídate de rellenar formularios eternos. Graba una nota rápida de 3 segundos o añádelo a mano y SayPlan organiza planes, listas de compra y adjuntos para toda tu familia o pareja.
                     </p>
                 </div>
 
-                <!-- Simulación visual de Voz -> Evento -->
-                <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-4 shadow-2xl">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
-                        </div>
-                        <p class="text-sm italic text-blue-100">
-                            "Cena este viernes a las 21:00 en La Tagliatella con Carlos y Marta"
-                        </p>
+                <!-- Demo interactiva con 3 pestañas -->
+                <div class="space-y-2.5">
+                    <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-white/10 border border-white/10 text-[11px] font-semibold">
+                        <button type="button" @click="demo = 'event'"
+                                :class="demo === 'event' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'"
+                                class="px-3 py-1 rounded-lg transition">
+                            📅 Evento
+                        </button>
+                        <button type="button" @click="demo = 'list'"
+                                :class="demo === 'list' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'"
+                                class="px-3 py-1 rounded-lg transition">
+                            ☑️ Lista
+                        </button>
+                        <button type="button" @click="demo = 'note'"
+                                :class="demo === 'note' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'"
+                                class="px-3 py-1 rounded-lg transition">
+                            📎 Adjuntos
+                        </button>
                     </div>
 
-                    <div class="border-t border-white/10 pt-3 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex flex-col items-center justify-center text-xs font-bold text-blue-200">
-                                <span>VIE</span>
-                                <span class="text-sm text-white">21:00</span>
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xl min-h-[126px]">
+                        <!-- Demo 1: Evento -->
+                        <div x-show="demo === 'event'" x-transition.opacity class="space-y-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                </div>
+                                <p class="text-sm italic text-blue-100">
+                                    "Cena este viernes a las 21:00 en La Tagliatella con Carlos y Marta"
+                                </p>
                             </div>
-                            <div>
-                                <p class="font-display font-bold text-sm text-white">Cena con Carlos y Marta</p>
-                                <p class="text-xs text-slate-300">📍 La Tagliatella · Calendario Compartido</p>
+                            <div class="border-t border-white/10 pt-3 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex flex-col items-center justify-center text-[10px] font-bold text-blue-200 shrink-0">
+                                        <span>VIE</span>
+                                        <span class="text-xs text-white leading-none mt-0.5">21:00</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-display font-bold text-sm text-white">Cena con Carlos y Marta</p>
+                                        <p class="text-xs text-slate-300">📍 La Tagliatella · Google Maps ↗</p>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
+                                    Listo
+                                </span>
                             </div>
                         </div>
-                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            Listo
-                        </span>
+
+                        <!-- Demo 2: Lista de compra -->
+                        <div x-show="demo === 'list'" x-cloak x-transition.opacity class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                </div>
+                                <p class="text-sm italic text-blue-100">
+                                    "Comprar leche, huevos, pan integral y café"
+                                </p>
+                            </div>
+                            <div class="border-t border-white/10 pt-3 flex flex-wrap gap-2">
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-emerald-300">✓ Leche</span>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white">○ Huevos</span>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white">○ Pan integral</span>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white">○ Café</span>
+                            </div>
+                        </div>
+
+                        <!-- Demo 3: Adjuntos y comentarios -->
+                        <div x-show="demo === 'note'" x-cloak x-transition.opacity class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="font-display font-bold text-sm text-white">Revisión del coche</p>
+                                    <p class="text-xs text-slate-300">Taller Gómez · Calendario Familia</p>
+                                </div>
+                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">
+                                    Compartido
+                                </span>
+                            </div>
+                            <div class="border-t border-white/10 pt-3 flex flex-wrap items-center gap-2 text-xs text-slate-200">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">📎 presupuesto.pdf</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">💬 2 comentarios</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">📍 Mapa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid de 4 funcionalidades clave -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="text-base shrink-0">🎙️</span>
+                        <div>
+                            <p class="text-xs font-bold text-white">Voz inteligente o Manual</p>
+                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Clasifica eventos con hora, todo el día o listas automáticamente.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="text-base shrink-0">📅</span>
+                        <div>
+                            <p class="text-xs font-bold text-white">Google Calendar</p>
+                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Sincronización directa y vista mensual visual en cualquier móvil.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="text-base shrink-0">👥</span>
+                        <div>
+                            <p class="text-xs font-bold text-white">Espacios compartidos</p>
+                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Múltiples calendarios por colores con código de invitación.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="text-base shrink-0">🔒</span>
+                        <div>
+                            <p class="text-xs font-bold text-white">Privado y seguro</p>
+                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Acceso por invitación, sesiones protegidas y PWA instalable.</p>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- Pie del panel izquierdo -->
-            <div class="relative z-10 flex items-center justify-between text-xs text-slate-400">
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-2">
                 <span>Sincronizado con Google Calendar & iCal</span>
                 <span>&copy; {{ date('Y') }} SayPlan</span>
             </div>
@@ -109,10 +205,10 @@
 
         <!-- PANEL DERECHO: Formulario Split-Screen (Login / Registro) -->
         <div class="lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-16 bg-white">
-            <div class="w-full max-w-md space-y-8">
+            <div class="w-full max-w-md space-y-7">
                 
                 <!-- Cabecera del formulario -->
-                <div class="space-y-2">
+                <div class="space-y-1.5">
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900" x-text="mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu espacio en SayPlan'"></h2>
                     <p class="text-sm text-slate-500" x-text="mode === 'login' ? 'Accede a tus calendarios compartidos y notas de voz.' : 'Necesitas un código de acceso para registrar una cuenta nueva.'"></p>
                 </div>
@@ -161,7 +257,7 @@
                             @endif
                         </div>
                         <input id="login_password" type="password" name="password" required
-                            placeholder="••••••••"
+                            placeholder="••••••••••"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
 
@@ -206,8 +302,11 @@
                     <div>
                         <label for="reg_password" class="block text-sm font-medium text-slate-700 mb-1.5">Contraseña</label>
                         <input id="reg_password" type="password" name="password" required
-                            placeholder="Mínimo 8 caracteres"
+                            placeholder="Mínimo 10 caracteres"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                        <p class="text-[11px] text-slate-500 mt-1">
+                            Usa al menos 10 caracteres con mayúsculas, minúsculas, números y un símbolo.
+                        </p>
                     </div>
 
                     <div>
@@ -223,6 +322,12 @@
                     </button>
                 </form>
 
+                <!-- Sello inferior de confianza -->
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] text-slate-400 font-medium">
+                    <span>🔒 Cifrado HTTPS</span>
+                    <span>•</span>
+                    <span>📱 Instalable en iOS y Android</span>
+                </div>
             </div>
         </div>
     </div>
