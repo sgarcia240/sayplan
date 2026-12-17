@@ -1857,7 +1857,6 @@
                     if (!this.voiceEnabled && 'speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
                     } else if (this.voiceEnabled) {
-                        this.unlockSpeech();
                         this.speak('Respuestas de voz activadas.');
                     }
                 },
