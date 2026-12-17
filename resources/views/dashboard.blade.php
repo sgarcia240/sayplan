@@ -1109,7 +1109,7 @@
         </div>
     </div>
 
-    <script>
+   <script>
         function sayPlanApp() {
             const now = new Date();
             return {
@@ -1125,6 +1125,12 @@
                 processing: false,
                 mediaRecorder: null,
                 audioChunks: [],
+                audioContext: null,
+                silenceTimer: null,
+                hasSpoken: false,
+                pressStartedAt: 0,
+                isPressing: false,
+                silenceProgress: 0,
                 activeEntry: null,
                 entryToDelete: null,
                 deleting: false,
@@ -1149,17 +1155,6 @@
                 canInstallPwa: false,
                 isIosDevice: false,
                 showIosInstallHelp: false,
-                voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
-                recording: false,
-                processing: false,
-                mediaRecorder: null,
-                audioChunks: [],
-                audioContext: null,
-                silenceTimer: null,
-                hasSpoken: false,
-                pressStartedAt: 0,
-                isPressing: false,
-                silenceProgress: 0,
                 voiceEnabled: localStorage.getItem('sayplan_voice_enabled') !== 'false',
                 showGoogleSharedWarn1: false,
                 showGoogleSharedWarn2: false,
@@ -1197,9 +1192,12 @@
                         });
                     }
 
-                    // Precargar voces del navegador si están disponibles
+                    // Precargar voces del navegador (y actualizar cuando terminen de cargar en móvil)
                     if ('speechSynthesis' in window) {
                         window.speechSynthesis.getVoices();
+                        window.speechSynthesis.addEventListener('voiceschanged', () => {
+                            window.speechSynthesis.getVoices();
+                        });
                     }
 
                     // Sincronizar cambios desde Google Calendar al abrir y cada 45 segundos
@@ -1380,8 +1378,12 @@
                 askDelete(entry) {
                     this.entryToDelete = entry;
                 },
+
                 onMicPressStart(event) {
                     if (this.processing) return;
+
+                    // Desbloquear audio en iOS/Android dentro del gesto directo del usuario
+                    this.unlockSpeech();
 
                     // Si ya estaba grabando en modo toque rápido, este segundo toque envía al instante
                     if (this.recording) {
@@ -1553,6 +1555,8 @@
                 },
 
                 async toggleRecording() {
+                    this.unlockSpeech();
+
                     if (this.recording) {
                         if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
                             this.mediaRecorder.stop();
@@ -1713,28 +1717,53 @@
                     if (!this.voiceEnabled && 'speechSynthesis' in window) {
                         window.speechSynthesis.cancel();
                     } else if (this.voiceEnabled) {
+                        this.unlockSpeech();
                         this.speak('Respuestas de voz activadas.');
+                    }
+                },
+
+                unlockSpeech() {
+                    if (!this.voiceEnabled || !('speechSynthesis' in window)) return;
+                    try {
+                        window.speechSynthesis.cancel();
+                        const silent = new SpeechSynthesisUtterance(' ');
+                        silent.volume = 0;
+                        silent.rate = 10;
+                        silent.lang = 'es-ES';
+                        window.speechSynthesis.speak(silent);
+                    } catch (e) {
+                        // Ignorar si el navegador aún no permite inicializar
                     }
                 },
 
                 speak(text, isWarning = false) {
                     if (!this.voiceEnabled || !text || !('speechSynthesis' in window)) return;
 
-                    window.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'es-ES';
-                    utterance.rate = isWarning ? 1.0 : 1.06;
-                    utterance.pitch = isWarning ? 0.95 : 1.02;
+                    try {
+                        window.speechSynthesis.cancel();
+                        if (window.speechSynthesis.paused) {
+                            window.speechSynthesis.resume();
+                        }
 
-                    const voices = window.speechSynthesis.getVoices();
-                    const spanishVoice = voices.find(v => v.lang.startsWith('es') && (v.name.includes('Google') || v.name.includes('Monica') || v.name.includes('Paulina') || v.name.includes('Jorge')))
-                        || voices.find(v => v.lang.startsWith('es'));
+                        const utterance = new SpeechSynthesisUtterance(text);
+                        utterance.lang = 'es-ES';
+                        utterance.rate = isWarning ? 1.0 : 1.05;
+                        utterance.pitch = isWarning ? 0.95 : 1.0;
 
-                    if (spanishVoice) {
-                        utterance.voice = spanishVoice;
+                        const voices = window.speechSynthesis.getVoices();
+                        const spanishVoice = voices.find(v => v.lang.startsWith('es') && (v.name.includes('Google') || v.name.includes('Monica') || v.name.includes('Paulina') || v.name.includes('Jorge')))
+                            || voices.find(v => v.lang.startsWith('es'));
+
+                        if (spanishVoice) {
+                            utterance.voice = spanishVoice;
+                        }
+
+                        setTimeout(() => {
+                            window.speechSynthesis.speak(utterance);
+                        }, 60);
+                    } catch (e) {
+                        console.warn('No se pudo reproducir la voz:', e);
                     }
-
-                    window.speechSynthesis.speak(utterance);
                 },
 
                 async toggleItem(item) {
