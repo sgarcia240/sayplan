@@ -1085,10 +1085,11 @@
 
                 <form method="POST" action="{{ route('logout') }}" class="flex-1 sm:flex-initial">
                     @csrf
-                    <button type="submit"
-                            class="w-full px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition">
-                        Sí, salir
-                    </button>
+                    <button type="button"
+        @click.stop="console.log('CLICK SALIR'); showLogoutModal = true"
+        class="relative z-50 text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition whitespace-nowrap cursor-pointer">
+    Salir
+</button>
                 </form>
             </div>
         </div>
