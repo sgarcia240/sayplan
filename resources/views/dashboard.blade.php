@@ -449,27 +449,30 @@
         </div>
 
         <!-- Botón principal híbrido: toque rápido o mantener pulsado -->
-        <button type="button"
-            @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
-            @pointerup.prevent="isPressing = false; onMicPressEnd()"
-            @pointercancel="isPressing = false"
-            @contextmenu.prevent
-            :disabled="processing"
-            :style="!recording ? `background-color: ${calendarColor};` : ''"
-            :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'hover:opacity-95 shadow-xl'"
-            class="pointer-events-auto select-none touch-none w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
-            <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-            </svg>
-            <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
-        </button>
-        <button type="button"
-        @click="openManual(tab === 'events' ? 'event' : 'list')"
-        title="Crear evento, nota o lista manualmente"
-        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full shadow-xs transition whitespace-nowrap">
-            <span>✍️</span>
-            <span>Manual</span>
-        </button>
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button type="button"
+                @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
+                @pointerup.prevent="isPressing = false; onMicPressEnd()"
+                @pointercancel="isPressing = false"
+                @contextmenu.prevent
+                :disabled="processing"
+                :style="!recording ? `background-color: ${calendarColor};` : ''"
+                :class="recording ? 'bg-red-500 scale-110 ring-8 ring-red-500/20' : 'hover:opacity-95 shadow-xl'"
+                class="select-none touch-none w-16 h-16 rounded-full text-white flex items-center justify-center transition-all duration-200">
+                <svg x-show="!recording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                </svg>
+                <div x-show="recording" x-cloak class="w-5 h-5 bg-white rounded-xs"></div>
+            </button>
+
+            <button type="button"
+                @click="openManual(tab === 'events' ? 'event' : 'list')"
+                title="Crear evento, nota o lista manualmente"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2.5 rounded-full shadow-md transition whitespace-nowrap">
+                <span>✍️</span>
+                <span>Manual</span>
+            </button>
+        </div>
 
         <!-- Fila inferior: botón de respuesta hablada + pista visible de uso -->
         <div class="pointer-events-auto mt-2.5 flex flex-col items-center gap-1.5">
@@ -2072,88 +2075,89 @@
                         this.savingEdit = false;
                     }
                 },
+
+                openManual(defaultType = 'event') {
+                    const pad = n => String(n).padStart(2, '0');
+                    const base = this.selectedDate ? new Date(`${this.selectedDate}T09:00:00`) : new Date();
+                    if (!this.selectedDate) {
+                        base.setMinutes(0, 0, 0);
+                        base.setHours(base.getHours() + 1);
+                    }
+                    const localStart = `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}T${pad(base.getHours())}:${pad(base.getMinutes())}`;
+
+                    this.manualForm = {
+                        type: defaultType,
+                        title: '',
+                        starts_at: localStart,
+                        ends_at: '',
+                        location: '',
+                        content: '',
+                        is_all_day: false,
+                        items: [''],
+                    };
+                    this.showManualModal = true;
+                },
+
+                addManualItem() {
+                    this.manualForm.items.push('');
+                },
+
+                removeManualItem(index) {
+                    if (this.manualForm.items.length > 1) {
+                        this.manualForm.items.splice(index, 1);
+                    } else {
+                        this.manualForm.items[0] = '';
+                    }
+                },
+
+                async saveManual() {
+                    if (!this.manualForm.title.trim() || this.savingManual) return;
+                    this.savingManual = true;
+                    try {
+                        const isEvent = this.manualForm.type === 'event';
+                        const isList = this.manualForm.type === 'list';
+
+                        const payload = {
+                            type: this.manualForm.type,
+                            title: this.manualForm.title.trim(),
+                            starts_at: isEvent && this.manualForm.starts_at ? new Date(this.manualForm.starts_at).toISOString() : null,
+                            ends_at: isEvent && this.manualForm.ends_at ? new Date(this.manualForm.ends_at).toISOString() : null,
+                            location: isEvent ? (this.manualForm.location.trim() || null) : null,
+                            content: !isList ? (this.manualForm.content.trim() || null) : null,
+                            is_all_day: isEvent ? Boolean(this.manualForm.is_all_day) : false,
+                            items: isList ? this.manualForm.items.map(i => i.trim()).filter(Boolean) : [],
+                        };
+
+                        const res = await fetch(`/calendars/${this.calendarId}/entries`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify(payload),
+                        });
+
+                        if (res.ok) {
+                            const data = await res.json();
+                            const entry = data.entry;
+                            if (entry.type === 'event') {
+                                this.events.unshift(entry);
+                                this.tab = 'events';
+                            } else {
+                                this.notes.unshift(entry);
+                                this.tab = 'notes';
+                            }
+                            this.showManualModal = false;
+                        } else {
+                            const err = await res.json().catch(() => ({}));
+                            alert(err.message || 'No se pudo guardar la entrada.');
+                        }
+                    } finally {
+                        this.savingManual = false;
+                    }
+                },
             };
-            openManual(defaultType = 'event') {
-    const pad = n => String(n).padStart(2, '0');
-    const base = this.selectedDate ? new Date(`${this.selectedDate}T09:00:00`) : new Date();
-    if (!this.selectedDate) {
-        base.setMinutes(0, 0, 0);
-        base.setHours(base.getHours() + 1);
-    }
-    const localStart = `${base.getFullYear()}-${pad(base.getMonth() + 1)}-${pad(base.getDate())}T${pad(base.getHours())}:${pad(base.getMinutes())}`;
-
-    this.manualForm = {
-        type: defaultType,
-        title: '',
-        starts_at: localStart,
-        ends_at: '',
-        location: '',
-        content: '',
-        is_all_day: false,
-        items: [''],
-    };
-    this.showManualModal = true;
-},
-
-addManualItem() {
-    this.manualForm.items.push('');
-},
-
-removeManualItem(index) {
-    if (this.manualForm.items.length > 1) {
-        this.manualForm.items.splice(index, 1);
-    } else {
-        this.manualForm.items[0] = '';
-    }
-},
-
-async saveManual() {
-    if (!this.manualForm.title.trim() || this.savingManual) return;
-    this.savingManual = true;
-    try {
-        const isEvent = this.manualForm.type === 'event';
-        const isList = this.manualForm.type === 'list';
-
-        const payload = {
-            type: this.manualForm.type,
-            title: this.manualForm.title.trim(),
-            starts_at: isEvent && this.manualForm.starts_at ? new Date(this.manualForm.starts_at).toISOString() : null,
-            ends_at: isEvent && this.manualForm.ends_at ? new Date(this.manualForm.ends_at).toISOString() : null,
-            location: isEvent ? (this.manualForm.location.trim() || null) : null,
-            content: !isList ? (this.manualForm.content.trim() || null) : null,
-            is_all_day: isEvent ? Boolean(this.manualForm.is_all_day) : false,
-            items: isList ? this.manualForm.items.map(i => i.trim()).filter(Boolean) : [],
-        };
-
-        const res = await fetch(`/calendars/${this.calendarId}/entries`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-            },
-            body: JSON.stringify(payload),
-        });
-
-        if (res.ok) {
-            const data = await res.json();
-            const entry = data.entry;
-            if (entry.type === 'event') {
-                this.events.unshift(entry);
-                this.tab = 'events';
-            } else {
-                this.notes.unshift(entry);
-                this.tab = 'notes';
-            }
-            this.showManualModal = false;
-        } else {
-            const err = await res.json().catch(() => ({}));
-            alert(err.message || 'No se pudo guardar la entrada.');
-        }
-    } finally {
-        this.savingManual = false;
-    }
-},
         }
     </script>
     <script>
