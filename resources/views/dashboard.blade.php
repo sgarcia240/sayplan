@@ -1056,7 +1056,7 @@
     </div>
     <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
     <div x-show="showLogoutModal" x-cloak x-transition.opacity
-         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
          @click.self="showLogoutModal = false">
         <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between">
