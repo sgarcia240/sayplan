@@ -28,7 +28,7 @@
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
 <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
+    <header class="relative sticky top-0 z-[60] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
         @php
         $googleConnected = \App\Models\CalendarConnection::where('user_id', auth()->id())
             ->where('calendar_id', $calendar->id)
@@ -233,7 +233,7 @@
    <!-- PESTAÑA 1: AGENDA CON CALENDARIO MENSUAL MODERNO -->
     <main class="max-w-3xl mx-auto px-4 space-y-5 mt-2 pb-28" x-show="tab === 'events'">
         <!-- Tarjeta del calendario -->
-        <div class="relative overflow-hidden bg-white/95 backdrop-blur-md rounded-[2rem] shadow-[0_12px_40px_rgba(15,23,42,0.06)] border border-slate-200/80">
+        <div class="relative z-0 overflow-hidden bg-white/95 backdrop-blur-md rounded-[2rem] shadow-[0_12px_40px_rgba(15,23,42,0.06)] border border-slate-200/80">
             <!-- Cabecera con degradado sutil del color del calendario -->
             <div class="px-5 pt-5 pb-4 flex items-center justify-between border-b border-slate-100"
                  :style="`background: linear-gradient(135deg, ${calendarColor}14 0%, #ffffff 70%);`">
@@ -1085,11 +1085,10 @@
 
                 <form method="POST" action="{{ route('logout') }}" class="flex-1 sm:flex-initial">
                     @csrf
-                    <button type="button"
-        @click.stop="console.log('CLICK SALIR'); showLogoutModal = true"
-        class="relative z-50 text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition whitespace-nowrap cursor-pointer">
-    Salir
-</button>
+                    <button type="submit"
+                            class="w-full px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition">
+                        Sí, salir
+                    </button>
                 </form>
             </div>
         </div>
