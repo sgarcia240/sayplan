@@ -163,35 +163,77 @@
                     </div>
                 </div>
 
-                <!-- Grid de 4 funcionalidades clave -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
-                        <span class="text-base shrink-0">🎙️</span>
-                        <div>
-                            <p class="text-xs font-bold text-white">Voz inteligente o Manual</p>
-                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Clasifica eventos con hora, todo el día o listas automáticamente.</p>
+                <!-- BLOQUE DESTACADO: Ventajas clave para promover el uso -->
+                <div class="space-y-3 pt-2">
+                    <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-300/90">
+                        ¿Por qué usar SayPlan?
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Google Calendar -->
+                        <div class="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-3.5 transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-blue-500/25 border border-blue-400/30 flex items-center justify-center text-sm shrink-0">
+                                    📅
+                                </span>
+                                <h3 class="font-display font-bold text-xs text-white">Conectado con Google Calendar</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                Sincroniza tus calendarios con Google para ver y actualizar tus planes desde cualquier sitio.
+                            </p>
+                        </div>
+
+                        <!-- Calendarios compartidos -->
+                        <div class="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-3.5 transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-500/25 border border-emerald-400/30 flex items-center justify-center text-sm shrink-0">
+                                    👥
+                                </span>
+                                <h3 class="font-display font-bold text-xs text-white">Comparte calendarios en 1 clic</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                Invita a tu pareja, familia o equipo con un código y llevad la agenda y las listas al día juntos.
+                            </p>
+                        </div>
+
+                        <!-- Voz a eventos y listas -->
+                        <div class="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-3.5 transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-rose-500/25 border border-rose-400/30 flex items-center justify-center text-sm shrink-0">
+                                    🎙️
+                                </span>
+                                <h3 class="font-display font-bold text-xs text-white">Dicta en voz alta (o manual)</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                Di una fecha, un lugar o una compra y SayPlan lo convierte en evento o lista compartida al instante.
+                            </p>
+                        </div>
+
+                        <!-- Adjuntos, mapas y comentarios -->
+                        <div class="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-3.5 transition">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-amber-500/25 border border-amber-400/30 flex items-center justify-center text-sm shrink-0">
+                                    📎
+                                </span>
+                                <h3 class="font-display font-bold text-xs text-white">Fotos, PDFs y Google Maps</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                Guarda entradas, presupuestos, comentarios y enlaces directos al mapa dentro de cada plan.
+                            </p>
                         </div>
                     </div>
-                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
-                        <span class="text-base shrink-0">📅</span>
-                        <div>
-                            <p class="text-xs font-bold text-white">Google Calendar</p>
-                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Sincronización directa y vista mensual visual en cualquier móvil.</p>
-                        </div>
-                    </div>
-                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
-                        <span class="text-base shrink-0">👥</span>
-                        <div>
-                            <p class="text-xs font-bold text-white">Espacios compartidos</p>
-                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Múltiples calendarios por colores con código de invitación.</p>
-                        </div>
-                    </div>
-                    <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
-                        <span class="text-base shrink-0">🔒</span>
-                        <div>
-                            <p class="text-xs font-bold text-white">Privado y seguro</p>
-                            <p class="text-[11px] text-slate-400 leading-snug mt-0.5">Acceso por invitación, sesiones protegidas y PWA instalable.</p>
-                        </div>
+
+                    <!-- Pastillas de resumen rápido -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-blue-100">
+                            🔄 Sincronización bidireccional
+                        </span>
+                        <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-blue-100">
+                            🎨 Múltiples calendarios por color
+                        </span>
+                        <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-blue-100">
+                            📱 App instalable (iOS y Android)
+                        </span>
                     </div>
                 </div>
             </div>
@@ -208,9 +250,20 @@
             <div class="w-full max-w-md space-y-7">
                 
                 <!-- Cabecera del formulario -->
-                <div class="space-y-1.5">
+                <div class="space-y-2">
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900" x-text="mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu espacio en SayPlan'"></h2>
                     <p class="text-sm text-slate-500" x-text="mode === 'login' ? 'Accede a tus calendarios compartidos y notas de voz.' : 'Necesitas un código de acceso para registrar una cuenta nueva.'"></p>
+                    <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-slate-600">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+                            📅 Google Calendar
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                            👥 Calendarios compartidos
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80">
+                            🎙️ Dictado por voz
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Selector de pestañas Login / Registro -->
