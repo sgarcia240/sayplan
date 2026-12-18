@@ -21,20 +21,27 @@ class VoiceEntryController extends Controller
         VoiceProcessorService $processor,
         GoogleCalendarService $googleSync
     ): JsonResponse {
-        $request->validate([
-            'audio' => ['required', 'file', 'max:10240'], // Máx 10MB
-            'timezone' => ['nullable', 'string'],
-        ]);
-
-        // Verificar que el usuario pertenece al calendario compartido
+        // 1. Verificar primero que el usuario pertenece al calendario o es el dueño
         abort_unless(
-            $calendar->members()->where('user_id', $request->user()->id)->exists(),
+            $calendar->members()->where('user_id', $request->user()->id)->exists()
+            || (int) $calendar->owner_id === (int) $request->user()->id,
             403
         );
 
+        // 2. Validación estricta del audio (MIME real) y de la zona horaria
+        $request->validate([
+            'audio' => [
+                'required',
+                'file',
+                'mimetypes:audio/webm,audio/mp4,audio/mpeg,audio/ogg,audio/wav,audio/x-m4a,video/webm',
+                'max:10240', // Máx 10MB
+            ],
+            'timezone' => ['nullable', 'timezone'],
+        ]);
+
         $tz = $request->input('timezone', 'Europe/Madrid');
 
-        // 1. Contexto único de eventos, tareas/listas y notas recientes para que Gemini detecte edición o borrado
+        // 3. Contexto único de eventos, tareas/listas y notas recientes para que Gemini detecte edición o borrado
         $existingEntries = $calendar->entries()
             ->with('items:id,entry_id,text')
             ->where(function ($q) {
@@ -59,7 +66,7 @@ class VoiceEntryController extends Controller
             ->values()
             ->all();
 
-        // 2. Única llamada a Gemini con todo el contexto
+        // 4. Única llamada a Gemini con todo el contexto
         $data = $processor->processAudio(
             $request->file('audio'),
             $tz,
@@ -69,7 +76,7 @@ class VoiceEntryController extends Controller
         $action = $data['action'] ?? 'create';
         $targetId = $data['target_entry_id'] ?? null;
 
-        // 3. RAMA DE BORRADO POR VOZ INDIVIDUAL O MÚLTIPLE (action === 'delete')
+        // 5. RAMA DE BORRADO POR VOZ INDIVIDUAL O MÚLTIPLE (action === 'delete')
         if ($action === 'delete') {
             $targetIds = collect($data['target_entry_ids'] ?? [])
                 ->when(! empty($targetId), fn ($c) => $c->prepend($targetId))
@@ -80,14 +87,14 @@ class VoiceEntryController extends Controller
 
             $rawText = mb_strtolower($data['raw_transcription'] ?? '');
 
-            // Respaldo para borrados masivos globales ("borra todos los eventos", "borra todas las notas", "borra todo")
+            // Respaldo estricto para borrados masivos globales (evita falsos positivos como "borra todo lo de mañana")
             $entriesQuery = $calendar->entries();
 
-            if (preg_match('/\b(todos los eventos|todas las citas|toda la agenda)\b/u', $rawText)) {
+            if (preg_match('/^\s*(borra|elimina)\s+(todos los eventos|todas las citas|toda la agenda)[\.\!\s]*$/u', $rawText)) {
                 $entries = $entriesQuery->where('type', 'event')->get();
-            } elseif (preg_match('/\b(todas las notas|todas las listas)\b/u', $rawText)) {
+            } elseif (preg_match('/^\s*(borra|elimina)\s+(todas las notas|todas las listas)[\.\!\s]*$/u', $rawText)) {
                 $entries = $entriesQuery->whereIn('type', ['note', 'task'])->get();
-            } elseif (preg_match('/\b(borra todo|elimina todo|vac[ií]a el calendario)\b/u', $rawText)) {
+            } elseif (preg_match('/^\s*(borra todo|elimina todo|vac[ií]a el calendario)[\.\!\s]*$/u', $rawText)) {
                 $entries = $entriesQuery->get();
             } elseif ($targetIds->isNotEmpty()) {
                 $entries = $entriesQuery->whereIn('id', $targetIds)->get();
@@ -140,7 +147,7 @@ class VoiceEntryController extends Controller
             ], 200);
         }
 
-        // 4. RAMA DE EDICIÓN / AÑADIR ÍTEMS POR VOZ (action === 'update')
+        // 6. RAMA DE EDICIÓN / AÑADIR ÍTEMS POR VOZ (action === 'update')
         if ($action === 'update' && ! empty($targetId)) {
             $entry = $calendar->entries()->find($targetId);
 
@@ -154,20 +161,22 @@ class VoiceEntryController extends Controller
                     : $entry->ends_at;
 
                 $entry->update([
-                    'title' => $data['title'] ?? $entry->title,
+                    'title' => isset($data['title']) ? mb_substr(trim((string) $data['title']), 0, 255) : $entry->title,
                     'content' => $data['content'] ?? $entry->content,
                     'raw_transcription' => $data['raw_transcription'] ?? $entry->raw_transcription,
                     'starts_at' => $startsAt,
                     'ends_at' => $endsAt,
                     'is_all_day' => $data['is_all_day'] ?? $entry->is_all_day,
-                    'location' => array_key_exists('location', $data) ? $data['location'] : $entry->location,
+                    'location' => array_key_exists('location', $data)
+                        ? ($data['location'] !== null ? mb_substr(trim((string) $data['location']), 0, 255) : null)
+                        : $entry->location,
                 ]);
 
                 // Si es una lista y se dictaron nuevos elementos, los añadimos al final sin duplicar la lista
                 if ($entry->type === 'task' && ! empty($data['items']) && is_array($data['items'])) {
                     $nextPosition = ($entry->items()->max('position') ?? -1) + 1;
                     foreach ($data['items'] as $offset => $itemText) {
-                        $cleanText = trim((string) $itemText);
+                        $cleanText = mb_substr(trim((string) $itemText), 0, 255);
                         if ($cleanText !== '') {
                             $entry->items()->create([
                                 'text' => $cleanText,
@@ -176,6 +185,7 @@ class VoiceEntryController extends Controller
                         }
                     }
                 }
+
                 // Si es una lista y se dictaron elementos para quitar, los eliminamos por coincidencia
                 if ($entry->type === 'task' && ! empty($data['remove_items']) && is_array($data['remove_items'])) {
                     foreach ($data['remove_items'] as $removeText) {
@@ -188,9 +198,10 @@ class VoiceEntryController extends Controller
                         }
                     }
                 }
+
                 // Si se dictó un comentario para esta lista, tarea o evento, lo guardamos
                 if (! empty($data['comment'])) {
-                    $cleanComment = trim((string) $data['comment']);
+                    $cleanComment = mb_substr(trim((string) $data['comment']), 0, 1000);
                     if ($cleanComment !== '') {
                         $entry->comments()->create([
                             'user_id' => $request->user()->id,
@@ -227,7 +238,10 @@ class VoiceEntryController extends Controller
             }
         }
 
-        // 5. RAMA DE CREACIÓN POR VOZ (action === 'create')
+        // 7. RAMA DE CREACIÓN POR VOZ (action === 'create')
+        $allowedTypes = ['event', 'task', 'note'];
+        $entryType = in_array($data['type'] ?? '', $allowedTypes, true) ? $data['type'] : 'note';
+
         $startsAt = ! empty($data['starts_at'])
             ? Carbon::parse($data['starts_at'], $tz)
             : null;
@@ -236,24 +250,26 @@ class VoiceEntryController extends Controller
             ? Carbon::parse($data['ends_at'], $tz)
             : null;
 
-        $entry = DB::transaction(function () use ($request, $calendar, $data, $startsAt, $endsAt) {
+        $entry = DB::transaction(function () use ($request, $calendar, $data, $entryType, $startsAt, $endsAt) {
             $entry = $calendar->entries()->create([
                 'user_id' => $request->user()->id,
-                'type' => $data['type'] ?? 'note',
-                'title' => $data['title'] ?? 'Nota de voz',
+                'type' => $entryType,
+                'title' => mb_substr(trim((string) ($data['title'] ?? 'Nota de voz')), 0, 255),
                 'content' => $data['content'] ?? null,
                 'raw_transcription' => $data['raw_transcription'] ?? '',
                 'source' => 'voice',
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'is_all_day' => $data['is_all_day'] ?? false,
-                'location' => $data['location'] ?? null,
+                'location' => isset($data['location']) && $data['location'] !== null
+                    ? mb_substr(trim((string) $data['location']), 0, 255)
+                    : null,
             ]);
 
             // Si es una lista (ej. compra), guardamos cada ítem marcable
-            if (($data['type'] ?? '') === 'task' && ! empty($data['items']) && is_array($data['items'])) {
+            if ($entryType === 'task' && ! empty($data['items']) && is_array($data['items'])) {
                 foreach ($data['items'] as $index => $itemText) {
-                    $cleanText = trim((string) $itemText);
+                    $cleanText = mb_substr(trim((string) $itemText), 0, 255);
                     if ($cleanText !== '') {
                         $entry->items()->create([
                             'text' => $cleanText,

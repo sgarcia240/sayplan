@@ -19,12 +19,16 @@ Route::get('/', function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::post('/calendars/{calendar}/voice-entries', [VoiceEntryController::class, 'store'])->name('calendars.voice-entries.store');
+    Route::post('/calendars/{calendar}/voice', [VoiceEntryController::class, 'store'])
+    ->middleware('throttle:15,1') // máx. 15 audios por minuto por usuario/IP
+    ->name('voice.store');
     Route::patch('/entry-items/{item}/toggle', [DashboardController::class, 'toggleItem'])->name('items.toggle');
     Route::post('/entries/{entry}/attachments', [DashboardController::class, 'storeAttachment'])->name('entries.attachments.store');
     Route::post('/entries/{entry}/comments', [DashboardController::class, 'storeComment'])->name('entries.comments.store');
     Route::post('/calendars', [CalendarController::class, 'store'])->name('calendars.store');
-    Route::post('/calendars/join', [CalendarController::class, 'join'])->name('calendars.join');
+    Route::post('/calendars/join', [CalendarController::class, 'join'])
+    ->middleware('throttle:10,1') // máx 10 intentos por minuto
+    ->name('calendars.join');
     Route::get('/calendars/{calendar}/google/connect', [CalendarSyncController::class, 'redirectToGoogle'])->name('calendars.google.connect');
     Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])->name('calendars.google.callback');
     Route::delete('/entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
