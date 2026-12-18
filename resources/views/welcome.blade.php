@@ -33,10 +33,25 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
+@php
+    $inviteCode = request('code') ?? request('invite') ?? request('access_code');
+@endphp
+
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased"
       x-data="{
-          mode: '{{ request('code') || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}',
-          demo: 'event'
+          mode: '{{ $inviteCode || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}',
+          demo: 'event',
+          init() {
+              const params = new URLSearchParams(window.location.search);
+              const code = params.get('code') || params.get('invite') || params.get('access_code');
+              if (code) {
+                  this.mode = 'register';
+                  this.$nextTick(() => {
+                      const input = document.getElementById('reg_access_code');
+                      if (input && !input.value) input.value = code;
+                  });
+              }
+          }
       }">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
