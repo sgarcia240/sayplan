@@ -542,11 +542,10 @@
         </template>
     </main>
 
-    <!-- BOTÓN FLOTANTE DE VOZ (FAB) -->
-    <div class="fixed bottom-5 inset-x-0 flex flex-col items-center z-30 pointer-events-none px-4">
-        <!-- Indicador dinámico de estado mientras graba o procesa -->
-        <div x-show="recording || processing" x-cloak
-             class="mb-3 px-4 py-2 rounded-2xl bg-slate-900/95 text-white text-xs font-medium shadow-xl flex flex-col items-center gap-1.5 backdrop-blur-xs">
+    <!-- INDICADOR FLOTANTE DE ESTADO (VOZ / PROCESANDO) -->
+    <div x-show="recording || processing" x-cloak
+         class="fixed bottom-24 inset-x-0 flex justify-center z-50 pointer-events-none px-4">
+        <div class="px-4 py-2 rounded-2xl bg-slate-900/95 text-white text-xs font-medium shadow-xl flex flex-col items-center gap-1.5 backdrop-blur-xs">
             <span x-show="recording"
                   x-text="isPressing ? '🎙️ Suelta para enviar...' : (hasSpoken ? '🎙️ Escuchando... Toca para enviar ya' : '🎙️ Habla ahora...')"></span>
             <span x-show="processing">✨ Analizando audio con IA...</span>
@@ -558,8 +557,9 @@
                      :style="`width: ${silenceProgress}%`"></div>
             </div>
         </div>
+    </div> <!-- ✅ AHORA SÍ SE CIERRA -->
 
-        <!-- DOCK INFERIOR MODERNO (Móvil y Escritorio) -->
+    <!-- DOCK INFERIOR MODERNO (Móvil y Escritorio) -->
     <div class="fixed bottom-0 inset-x-0 z-40 pointer-events-none">
         <!-- Degradado suave para que el scroll no corte bruscamente -->
         <div class="h-6 bg-gradient-to-t from-slate-50/90 to-transparent"></div>
