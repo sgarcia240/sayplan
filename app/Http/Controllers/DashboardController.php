@@ -3,13 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Calendar;
+use App\Models\Comment;
 use App\Models\Entry;
 use App\Models\EntryItem;
 use Illuminate\Http\Request;
-use App\Models\Comment;
 
 class DashboardController extends Controller
 {
+    private function authorizeCalendarAccess(Request $request, Calendar $calendar): void
+    {
+        abort_unless(
+            $calendar->members()->where('user_id', $request->user()->id)->exists()
+            || (int) $calendar->owner_id === (int) $request->user()->id,
+            403
+        );
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -61,13 +70,23 @@ class DashboardController extends Controller
 
     public function toggleItem(Request $request, EntryItem $item)
     {
-        $item->update(['is_done' => !$item->is_done]);
+        $entry = $item->entry;
+        abort_unless($entry && $entry->calendar, 404);
+        $this->authorizeCalendarAccess($request, $entry->calendar);
+
+        $item->update(['is_done' => ! $item->is_done]);
+
         return response()->json(['is_done' => $item->is_done]);
     }
 
     public function storeAttachment(Request $request, Entry $entry)
     {
-        $request->validate(['file' => ['required', 'file', 'max:20480']]);
+        abort_unless($entry->calendar, 404);
+        $this->authorizeCalendarAccess($request, $entry->calendar);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:10240'],
+        ]);
 
         $media = $entry->addMediaFromRequest('file')->toMediaCollection('attachments');
 
@@ -81,11 +100,16 @@ class DashboardController extends Controller
 
     public function storeComment(Request $request, Entry $entry)
     {
-        $request->validate(['body' => ['required', 'string', 'max:1000']]);
+        abort_unless($entry->calendar, 404);
+        $this->authorizeCalendarAccess($request, $entry->calendar);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+        ]);
 
         $comment = $entry->comments()->create([
             'user_id' => $request->user()->id,
-            'body' => $request->body,
+            'body' => $validated['body'],
         ]);
 
         return response()->json($comment->load('author'));
@@ -94,10 +118,8 @@ class DashboardController extends Controller
     public function destroyComment(Request $request, Comment $comment)
     {
         $entry = $comment->entry;
-        abort_unless(
-            $entry && $entry->calendar->members()->where('user_id', $request->user()->id)->exists(),
-            403
-        );
+        abort_unless($entry && $entry->calendar, 404);
+        $this->authorizeCalendarAccess($request, $entry->calendar);
 
         $comment->delete();
 
