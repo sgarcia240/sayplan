@@ -263,7 +263,7 @@
             </div>
         </div>
     </div>
-    
+
        <div x-show="showIosInstallHelp" x-cloak @click.away="showIosInstallHelp = false"
             class="max-w-5xl mx-auto px-4 pt-3">
             <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start justify-between gap-3 text-sm text-slate-800 shadow-sm">
@@ -1257,8 +1257,10 @@
     </div>
 
     <!-- MODAL DE INVITACIÓN, UNIRSE Y SINCRONIZAR -->
-    <div x-show="showInvite" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showInvite = false">
-        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div x-show="showInvite" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="showInvite = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 class="font-display font-bold text-lg text-slate-900">👥 Compartir e invitar</h3>
                 <button type="button" @click="showInvite = false" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
@@ -1272,9 +1274,9 @@
                 </div>
 
                 <ol class="text-xs text-slate-700 space-y-1.5 bg-white/70 rounded-xl p-3 border border-blue-100">
-                    <li><strong>1.</strong> Copia el código de invitación de abajo.</li>
-                    <li><strong>2.</strong> Envíalo por WhatsApp o email junto con <strong>{{ url('/') }}</strong>.</li>
-                    <li><strong>3.</strong> Tu invitado entra, pulsa <em>"👥 Compartir"</em> y pega el código en <em>"Unirse con un código"</em>.</li>
+                    <li><strong>1.</strong> Pulsa <em>"Copiar invitación"</em> y envíala por WhatsApp o email.</li>
+                    <li><strong>2.</strong> Tu invitado abre el enlace directo: si es nuevo se registrará con el código ya rellenado.</li>
+                    <li><strong>3.</strong> Si ya tenía cuenta, entra, pulsa <em>"👥 Compartir"</em> y pega el código en <em>"Unirse con un código"</em>.</li>
                 </ol>
 
                 <div class="flex items-center justify-between bg-white border border-blue-200 rounded-xl px-4 py-2.5">
@@ -2138,7 +2140,8 @@
                 },
 
                 copyInviteMessage() {
-                    const msg = `Únete a nuestro calendario "{{ $calendar->name }}" en SayPlan: {{ url('/') }}\nCódigo de invitación: {{ $calendar->invite_code }}`;
+                    const inviteLink = "{{ route('login', ['code' => $calendar->invite_code]) }}";
+                    const msg = `Únete a nuestro calendario "{{ $calendar->name }}" en SayPlan:\n${inviteLink}\n\nCódigo de invitación: {{ $calendar->invite_code }}`;
                     navigator.clipboard.writeText(msg);
                     this.copiedInvite = true;
                     setTimeout(() => this.copiedInvite = false, 2500);
