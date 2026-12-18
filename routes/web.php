@@ -45,5 +45,6 @@ Route::middleware('auth')->group(function () {
 Route::view('/privacidad', 'privacy')->name('privacy');
 require __DIR__.'/auth.php';
 Route::middleware('guest')->get('/login', function () {
-    return redirect('/');
+    $query = request()->getQueryString();
+    return redirect('/' . ($query ? '?' . $query : ''));
 })->name('login');

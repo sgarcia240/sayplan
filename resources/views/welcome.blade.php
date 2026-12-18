@@ -313,7 +313,7 @@
                     <div>
                         <label for="login_email" class="block text-sm font-medium text-slate-700 mb-1.5">Correo electrónico</label>
                         <input id="login_email" type="email" name="email" value="{{ old('email') }}" required autofocus
-                            placeholder="tu@email.com"
+                            placeholder="tu@email.com" autocomplete="email"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
 
@@ -327,7 +327,7 @@
                             @endif
                         </div>
                         <input id="login_password" type="password" name="password" required
-                            placeholder="••••••••••"
+                            placeholder="••••••••••" autocomplete="current-password"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
 
@@ -365,14 +365,14 @@
                     <div>
                         <label for="reg_email" class="block text-sm font-medium text-slate-700 mb-1.5">Correo electrónico</label>
                         <input id="reg_email" type="email" name="email" value="{{ old('email') }}" required
-                            placeholder="tu@email.com"
+                            placeholder="tu@email.com" 
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
 
                     <div>
                         <label for="reg_password" class="block text-sm font-medium text-slate-700 mb-1.5">Contraseña</label>
                         <input id="reg_password" type="password" name="password" required
-                            placeholder="Mínimo 10 caracteres"
+                            placeholder="Mínimo 10 caracteres" autocomplete="new-password"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                         <p class="text-[11px] text-slate-500 mt-1">
                             Usa al menos 10 caracteres con mayúsculas, minúsculas, números y un símbolo.
@@ -382,7 +382,7 @@
                     <div>
                         <label for="reg_password_confirmation" class="block text-sm font-medium text-slate-700 mb-1.5">Confirmar contraseña</label>
                         <input id="reg_password_confirmation" type="password" name="password_confirmation" required
-                            placeholder="Repite tu contraseña"
+                            placeholder="Repite tu contraseña" autocomplete="new-password"
                             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
                     </div>
 
