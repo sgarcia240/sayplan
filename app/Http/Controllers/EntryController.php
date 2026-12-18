@@ -79,7 +79,8 @@ class EntryController extends Controller
     public function destroy(Request $request, Entry $entry, GoogleCalendarService $googleSync): JsonResponse
     {
         abort_unless(
-            $entry->calendar->members()->where('user_id', $request->user()->id)->exists(),
+            $entry->calendar->members()->where('user_id', $request->user()->id)->exists()
+            || (int) $entry->calendar->owner_id === (int) $request->user()->id,
             403
         );
 
@@ -98,7 +99,8 @@ class EntryController extends Controller
     public function update(Request $request, Entry $entry, GoogleCalendarService $googleSync): JsonResponse
     {
         abort_unless(
-            $entry->calendar->members()->where('user_id', $request->user()->id)->exists(),
+            $entry->calendar->members()->where('user_id', $request->user()->id)->exists()
+            || (int) $entry->calendar->owner_id === (int) $request->user()->id,
             403
         );
 
@@ -107,7 +109,7 @@ class EntryController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'location' => ['nullable', 'string', 'max:255'],
-            'content' => ['nullable', 'string'],
+            'content' => ['nullable', 'string', 'max:5000'],
             'is_all_day' => ['boolean'],
         ]);
 
