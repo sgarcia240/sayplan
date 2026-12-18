@@ -767,9 +767,11 @@
     </div>
 
     <!-- MODAL PERSONALIZADO PARA ELIMINAR REGISTROS (EVENTOS, NOTAS Y LISTAS) -->
-    <div x-show="entryToDelete" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" @click.self="entryToDelete = null">
+    <div x-show="entryToDelete" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[110] flex items-center justify-center p-4"
+         @click.self="entryToDelete = null">
         <template x-if="entryToDelete">
-            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4" x-if="entryToDelete">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
                 <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
                     🗑️
                 </div>
@@ -795,12 +797,13 @@
             </div>
         </template>
     </div>
-   <!-- MODAL PERSONALIZADO PARA EDITAR EVENTO, NOTA O LISTA -->
+
+    <!-- MODAL PERSONALIZADO PARA EDITAR EVENTO, NOTA O LISTA -->
     <div x-show="editingEntry" x-cloak x-transition.opacity
-        class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
-        @click.self="editingEntry = null">
+         class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4"
+         @click.self="editingEntry = null">
         <template x-if="editingEntry">
-            <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto">
                 <div class="flex items-center justify-between">
                     <h3 class="font-display font-bold text-lg text-slate-900"
                         x-text="editingEntry.type === 'event' ? 'Editar evento' : 'Editar nota / lista'"></h3>
