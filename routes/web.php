@@ -41,6 +41,8 @@ Route::middleware('auth')->group(function () {
     ->name('calendars.leave');
     Route::post('/calendars/{calendar}/entries', [EntryController::class, 'store'])->name('entries.store');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/calendars/{calendar}/entries/clear', [EntryController::class, 'clear'])
+    ->name('entries.clear');
 });
 Route::view('/privacidad', 'privacy')->name('privacy');
 require __DIR__.'/auth.php';

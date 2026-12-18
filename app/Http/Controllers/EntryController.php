@@ -139,4 +139,49 @@ class EntryController extends Controller
             'entry' => $freshEntry,
         ]);
     }
+    public function clear(Request $request, Calendar $calendar, GoogleCalendarService $googleSync): JsonResponse
+{
+    // Seguridad: solo miembros o el dueño (cámbialo a solo owner_id si prefieres más restricción)
+    abort_unless(
+        $calendar->members()->where('user_id', $request->user()->id)->exists()
+        || (int) $calendar->owner_id === (int) $request->user()->id,
+        403
+    );
+
+    $validated = $request->validate([
+        'scope' => ['required', 'in:month,all'],
+        'year'  => ['required_if:scope,month', 'nullable', 'integer', 'min:2000', 'max:2100'],
+        'month' => ['required_if:scope,month', 'nullable', 'integer', 'min:1', 'max:12'],
+        'include_notes' => ['boolean'],
+    ]);
+
+    $query = $calendar->entries();
+
+    if ($validated['scope'] === 'month') {
+        $start = Carbon::create($validated['year'], $validated['month'], 1)->startOfMonth();
+        $end   = $start->copy()->endOfMonth();
+
+        // Solo eventos del mes seleccionado (para no borrar notas/listas sin fecha)
+        $query->where('type', 'event')
+              ->whereBetween('starts_at', [$start, $end]);
+    } elseif (! ($validated['include_notes'] ?? false)) {
+        // Por defecto en "todo", borra solo eventos salvo que se marque incluir notas/listas
+        $query->where('type', 'event');
+    }
+
+    $entries = $query->get();
+    $count = $entries->count();
+
+    foreach ($entries as $entry) {
+        if ($entry->external_event_id && $entry->external_provider === 'google') {
+            $googleSync->deleteEntryFromConnectedMembers($entry);
+        }
+        $entry->delete();
+    }
+
+    return response()->json([
+        'cleared' => true,
+        'count'   => $count,
+    ]);
+}
 }

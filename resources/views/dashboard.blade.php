@@ -101,6 +101,10 @@
                     class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>➕</span><span>Nuevo</span>
                 </button>
+                <button type="button" @click="showClearModal = true" title="Vaciar eventos de este calendario"
+                    class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                    <span>🧹</span><span class="hidden sm:inline">Vaciar</span>
+                </button>
 
                 @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
                     <button type="button" @click="showDeleteCalendar = true" title="Eliminar este calendario"
@@ -1261,6 +1265,44 @@
             </div>
         </div>
     </div>
+    <!-- MODAL VACIAR CALENDARIO -->
+<div x-show="showClearModal" x-cloak x-transition.opacity
+     class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[110] flex items-center justify-center p-4"
+     @click.self="showClearModal = false">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl mx-auto">
+            🧹
+        </div>
+        <div class="text-center space-y-1">
+            <h3 class="font-display font-bold text-lg text-slate-900">Vaciar calendario</h3>
+            <p class="text-sm text-slate-600">Elige qué quieres eliminar. Esta acción no se puede deshacer.</p>
+        </div>
+
+        <div class="space-y-2.5">
+            <button type="button" @click="clearCalendar('month')" :disabled="clearing"
+                class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm transition">
+                <span x-show="!clearing">Vaciar eventos de este mes</span>
+                <span x-show="clearing">Vaciando...</span>
+            </button>
+
+            <button type="button" @click="clearCalendar('all')" :disabled="clearing"
+                class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">
+                <span x-show="!clearing">Vaciar todo el calendario</span>
+                <span x-show="clearing">Vaciando...</span>
+            </button>
+
+            <label class="flex items-center justify-center gap-2 pt-1 cursor-pointer">
+                <input type="checkbox" x-model="clearIncludeNotes" class="rounded border-slate-300 text-red-600">
+                <span class="text-xs text-slate-600">Al vaciar todo, incluir notas y listas</span>
+            </label>
+        </div>
+
+        <button type="button" @click="showClearModal = false" :disabled="clearing"
+            class="w-full py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+            Cancelar
+        </button>
+    </div>
+</div>
 
     <!-- MODAL DE INVITACIÓN, UNIRSE Y SINCRONIZAR -->
     <div x-show="showInvite" x-cloak x-transition.opacity
@@ -1423,6 +1465,9 @@
                 showLogoutModal: false,
                 showManualModal: false,
                 savingManual: false,
+                showClearModal: false,
+                clearing: false,
+                clearIncludeNotes: false,
                 manualForm: {
                     type: 'event',
                     title: '',
@@ -1796,6 +1841,31 @@
                         const permMsg = 'No se pudo acceder al micrófono. Revisa los permisos del navegador.';
                         this.speak(permMsg, true);
                         alert(permMsg);
+                    }
+                },
+                async clearCalendar(scope) {
+                    this.clearing = true;
+                    try {
+                        const res = await fetch(`/calendars/${this.calendarId}/entries/clear`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                scope,
+                                year: this.currentYear,
+                                month: this.currentMonth + 1, // +1 porque JS cuenta de 0 a 11
+                                include_notes: this.clearIncludeNotes,
+                            }),
+                        });
+                        if (!res.ok) throw new Error('Error al vaciar');
+                        window.location.reload();
+                    } catch (e) {
+                        alert('No se pudo vaciar el calendario.');
+                    } finally {
+                        this.clearing = false;
                     }
                 },
 
