@@ -40,9 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/calendars/{calendar}/leave', [CalendarController::class, 'leave'])
     ->name('calendars.leave');
     Route::post('/calendars/{calendar}/entries', [EntryController::class, 'store'])->name('entries.store');
-    
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
+Route::view('/privacidad', 'privacy')->name('privacy');
 require __DIR__.'/auth.php';
 Route::middleware('guest')->get('/login', function () {
     return redirect('/');

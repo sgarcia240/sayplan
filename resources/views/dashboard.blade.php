@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>SayPlan — {{ $calendar->name }}</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M16 23a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M16 19.75a3 3 0 01-3-3V8.5a3 3 0 116 0v8.25a3 3 0 01-3 3z'/%3E%3C/svg%3E">
@@ -28,7 +28,7 @@
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
 <!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
-    <header class="relative sticky top-0 z-[60] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5">
+   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5">
         @php
         $googleConnected = \App\Models\CalendarConnection::where('user_id', auth()->id())
             ->where('calendar_id', $calendar->id)
@@ -181,11 +181,11 @@
             </div>
         </div>
     </header>
-    <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
+   <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
     <div x-show="showLogoutModal" x-cloak x-transition.opacity
          class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
          @click.self="showLogoutModal = false">
-        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl border border-slate-200">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
@@ -218,8 +218,52 @@
                     </button>
                 </form>
             </div>
+
+            <!-- Eliminar cuenta (obligatorio para App Store y Google Play) -->
+            <div class="pt-3 border-t border-slate-100">
+                <form method="POST" action="{{ route('profile.destroy') }}"
+                      x-data="{ confirmDelete: {{ $errors->userDeletion->has('password') ? 'true' : 'false' }} }"
+                      @submit="if (!confirmDelete) { $event.preventDefault(); confirmDelete = true; }"
+                      class="space-y-2.5">
+                    @csrf
+                    @method('DELETE')
+
+                    <button type="button"
+                            x-show="!confirmDelete"
+                            @click="confirmDelete = true"
+                            class="w-full text-center text-xs font-medium text-slate-400 hover:text-red-600 transition py-1">
+                        Eliminar mi cuenta y todos mis datos
+                    </button>
+
+                    <div x-show="confirmDelete" x-cloak class="bg-red-50 border border-red-200 rounded-2xl p-3 space-y-2.5">
+                        <p class="text-[11px] font-semibold text-red-700 leading-snug">
+                            Esta acción es irreversible. Introduce tu contraseña actual para confirmar:
+                        </p>
+                        <input type="password"
+                               name="password"
+                               required
+                               placeholder="Tu contraseña actual"
+                               class="w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-red-500 focus:outline-none">
+                        @error('password', 'userDeletion')
+                            <p class="text-[11px] font-semibold text-red-600">{{ $message }}</p>
+                        @enderror
+                        <div class="flex items-center justify-end gap-2">
+                            <button type="button"
+                                    @click="confirmDelete = false"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white transition">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition">
+                                Eliminar cuenta
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
+    
        <div x-show="showIosInstallHelp" x-cloak @click.away="showIosInstallHelp = false"
             class="max-w-5xl mx-auto px-4 pt-3">
             <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start justify-between gap-3 text-sm text-slate-800 shadow-sm">
