@@ -35,8 +35,8 @@
             ->where('provider', 'google')
             ->exists();
         @endphp
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-            <!-- BLOQUE SUPERIOR EN MÓVIL (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+            <!-- BLOQUE SUPERIOR EN MÓVIL/TABLET (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
             <div class="flex items-center justify-between gap-2 min-w-0 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0"
@@ -53,7 +53,7 @@
                                     class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[175px] sm:max-w-[215px] leading-tight">
                                 @foreach($calendars as $cal)
                                     <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
-                                        ● {{ $cal->name }}@if((int) $cal->owner_id !== (int) auth()->id())@endif
+                                        ● {{ $cal->name }}
                                     </option>
                                 @endforeach
                             </select>
@@ -96,42 +96,43 @@
             </div>
 
             <!-- BLOQUE DE ACCIONES + ESTADO GOOGLE + USUARIO EN ESCRITORIO -->
-            <div class="flex items-center justify-between md:justify-end gap-1.5 flex-wrap md:flex-nowrap min-w-0">
+            <div class="flex items-center justify-center sm:justify-start lg:justify-end gap-1.5 flex-wrap xl:flex-nowrap min-w-0">
                 <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
-                    class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                    class="shrink-0 justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>➕</span><span>Nuevo</span>
                 </button>
+
                 <button type="button" @click="showClearModal = true" title="Vaciar eventos de este calendario"
-                    class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                    class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>🧹</span><span class="hidden sm:inline">Vaciar</span>
                 </button>
 
                 @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
                     <button type="button" @click="showDeleteCalendar = true" title="Eliminar este calendario"
-                        class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        class="shrink-0 justify-center text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                         <span>🗑️</span><span>Eliminar</span>
                     </button>
                 @elseif((int) $calendar->owner_id !== (int) auth()->id())
                     <button type="button" @click="showLeaveCalendar = true" title="Dejar de ver este calendario compartido"
-                        class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                         <span>🚪</span><span>Abandonar</span>
                     </button>
                 @endif
 
                 @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
                     <a href="{{ route('admin.users.index') }}" title="Gestionar usuarios"
-                        class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        class="shrink-0 justify-center text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                         <span>🛡️</span><span class="hidden lg:inline">Usuarios</span>
                     </a>
                 @endif
 
                 <button type="button" @click="showHelp = true" title="Cómo funciona SayPlan"
-                    class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                    class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>💡</span><span class="hidden xl:inline">Cómo funciona</span>
                 </button>
 
                 <button type="button" @click="showInvite = true" title="Compartir calendario ({{ $calendar->invite_code }})"
-                    class="flex-1 md:flex-initial justify-center text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                    class="shrink-0 justify-center text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
                     <span>👥</span><span class="hidden sm:inline">Compartir</span>
                     <span class="hidden 2xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
                 </button>
@@ -153,14 +154,14 @@
                         <button type="button"
                                 @click="showGoogleSharedWarn1 = true"
                                 title="Conectar este calendario compartido con Google Calendar"
-                                class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                                class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-amber-300"></span>
                             <span>Conectar Google</span>
                         </button>
                     @else
                         <a href="{{ route('calendars.google.connect', $calendar) }}"
                            title="Conectar este calendario con Google Calendar"
-                           class="flex-1 md:flex-initial justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                           class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-amber-300"></span>
                             <span>Conectar Google</span>
                         </a>
