@@ -654,10 +654,12 @@
     
 
     <!-- CAJÓN INFERIOR DE DETALLE, CÁMARA/FOTOS/PDF, CHAT Y BORRADO -->
-    <div x-show="activeEntry" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/40 z-40 flex items-end justify-center" @click.self="activeEntry = null">
+    <div x-show="activeEntry" x-cloak x-transition.opacity
+         class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4"
+         @click.self="activeEntry = null">
         <template x-if="activeEntry">
-            <div class="bg-white w-full max-w-2xl rounded-t-3xl max-h-[85vh] flex flex-col p-5 shadow-2xl">
-                <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100">
+            <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
+                <div class="flex justify-between items-start gap-3 pb-3 border-b border-slate-100 shrink-0">
                     <div>
                         <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
                             :class="activeEntry.type === 'event' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'"
@@ -691,7 +693,8 @@
                             class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
                             🗑️ Eliminar
                         </button>
-                        <button type="button" @click="activeEntry = null" class="text-slate-400 hover:text-slate-600 text-2xl leading-none px-1">&times;</button>
+                        <button type="button" @click="activeEntry = null"
+                            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xl leading-none">&times;</button>
                     </div>
                 </div>
 
@@ -734,28 +737,28 @@
                     </div>
 
                     <!-- Comentarios -->
-                <div class="space-y-2">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Comentarios del grupo</h4>
-                    <div class="space-y-2 max-h-48 overflow-y-auto">
-                        <template x-for="comment in (activeEntry?.comments || [])" :key="comment.id">
-                            <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
-                                <div>
-                                    <span class="font-semibold text-slate-900 block" x-text="comment.author?.name || 'Usuario'"></span>
-                                    <p class="text-slate-700 mt-0.5" x-text="comment.body"></p>
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Comentarios del grupo</h4>
+                        <div class="space-y-2 max-h-48 overflow-y-auto">
+                            <template x-for="comment in (activeEntry?.comments || [])" :key="comment.id">
+                                <div class="bg-slate-50 rounded-xl p-2.5 text-xs flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="font-semibold text-slate-900 block" x-text="comment.author?.name || 'Usuario'"></span>
+                                        <p class="text-slate-700 mt-0.5" x-text="comment.body"></p>
+                                    </div>
+                                    <button type="button"
+                                        @click="deleteComment(activeEntry, comment.id)"
+                                        title="Eliminar comentario"
+                                        class="text-slate-400 hover:text-red-600 font-bold text-sm leading-none px-1.5 py-0.5 shrink-0 transition">
+                                        &times;
+                                    </button>
                                 </div>
-                                <button type="button"
-                                    @click="deleteComment(activeEntry, comment.id)"
-                                    title="Eliminar comentario"
-                                    class="text-slate-400 hover:text-red-600 font-bold text-sm leading-none px-1.5 py-0.5 shrink-0 transition">
-                                    &times;
-                                </button>
-                            </div>
-                        </template>
+                            </template>
+                        </div>
                     </div>
                 </div>
-                </div>
 
-                <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2">
+                <form @submit.prevent="sendComment()" class="pt-3 border-t border-slate-100 flex gap-2 shrink-0">
                     <input type="text" x-model="newComment" placeholder="Escribe un comentario..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm focus:outline-none">
                     <button type="submit" class="bg-blue-600 text-white rounded-full px-4 py-2 text-sm font-semibold">Enviar</button>
                 </form>
