@@ -1560,7 +1560,7 @@
                         });
                         if (res.ok) {
                             const data = await res.json();
-                            if (data.changes > 0 && Array.isArray(data.events)) {
+                            if (Array.isArray(data.events)) {
                                 this.events = data.events;
                                 if (this.activeEntry) {
                                     const updatedActive = data.events.find(e => e.id === this.activeEntry.id);

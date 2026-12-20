@@ -174,42 +174,38 @@ class CalendarSyncController extends Controller
         $this->authorizeCalendarAccess($request, $calendar);
 
         $cacheKey = "google_pull_calendar_{$calendar->id}";
+        $changes = 0;
+        $cached = false;
 
-        // Si ya se sincronizó hace menos de 60 segundos, no volver a llamar a Google
+        // Solo llamar a Google si han pasado más de 45 segundos desde el último pull
         if (Cache::has($cacheKey)) {
-            return response()->json([
-                'synced' => true,
-                'changes' => 0,
-                'events' => null,
-                'cached' => true,
-            ]);
+            $cached = true;
+        } else {
+            try {
+                $changes = $googleService->pullFromConnectedMembers($calendar);
+                Cache::put($cacheKey, true, now()->addSeconds(45));
+            } catch (Throwable $e) {
+                Log::error('Error en pull automático de Google Calendar: ' . $e->getMessage(), [
+                    'calendar_id' => $calendar->id,
+                ]);
+
+                return response()->json([
+                    'synced' => false,
+                    'message' => 'No se pudo sincronizar con Google Calendar en este momento.',
+                ], 502);
+            }
         }
 
-        try {
-            $changes = $googleService->pullFromConnectedMembers($calendar);
-            Cache::put($cacheKey, true, now()->addSeconds(45));
-        } catch (Throwable $e) {
-            Log::error('Error en pull automático de Google Calendar: ' . $e->getMessage(), [
-                'calendar_id' => $calendar->id,
-            ]);
-
-            return response()->json([
-                'synced' => false,
-                'message' => 'No se pudo sincronizar con Google Calendar en este momento.',
-            ], 502);
-        }
-
-        $events = $changes > 0
-            ? $calendar->entries()
-                ->with(['items', 'author', 'media', 'comments.author'])
-                ->where('type', 'event')
-                ->orderBy('starts_at')
-                ->get()
-            : null;
+        $events = $calendar->entries()
+            ->with(['items', 'author', 'media', 'comments.author'])
+            ->where('type', 'event')
+            ->orderBy('starts_at')
+            ->get();
 
         return response()->json([
             'synced' => true,
             'changes' => $changes,
+            'cached' => $cached,
             'events' => $events,
         ]);
     }
