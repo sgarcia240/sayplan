@@ -46,25 +46,82 @@
                         </svg>
                     </div>
 
-                    <div class="flex flex-col min-w-0">
+                    <div class="flex flex-col min-w-0" x-data="calendarReorder()">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
                             <select onchange="window.location.href='?calendar_id='+this.value"
-                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[175px] sm:max-w-[215px] leading-tight">
+                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[160px] sm:max-w-[205px] leading-tight">
                                 @foreach($calendars as $cal)
                                     <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
                                         ● {{ $cal->name }}
                                     </option>
                                 @endforeach
                             </select>
+
+                            @if($calendars->count() > 1)
+                                <button type="button" @click="open = true" title="Ordenar calendarios"
+                                        class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95 shrink-0">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5"/>
+                                    </svg>
+                                </button>
+                            @endif
                         </div>
 
                         @if((int) $calendar->owner_id !== (int) auth()->id())
                             <span title="Calendario compartido por {{ $calendar->owner->name ?? 'otro usuario' }}"
-                                  class="text-[11px] font-medium text-slate-500 pl-4 truncate leading-tight">
+                                class="text-[11px] font-medium text-slate-500 pl-4 truncate leading-tight">
                                 👤 Compartido por <strong class="font-semibold text-slate-700">{{ $calendar->owner->name ?? 'Usuario' }}</strong>
                             </span>
                         @endif
+
+                        <template x-teleport="body">
+    <div x-show="open" x-cloak
+         class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+         @click.self="open = false">
+        <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+            <!-- Cabecera -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-display font-bold text-slate-900 text-base">Ordenar calendarios</h3>
+                <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+            </div>
+
+            <!-- Lista de calendarios -->
+            <div class="p-4 space-y-2 max-h-[60vh] overflow-y-auto">
+                <template x-for="(cal, index) in items" :key="cal.id">
+                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background-color: ${cal.color || '#2563EB'}`"></span>
+                            <span class="text-sm font-semibold text-slate-800 truncate" x-text="cal.name"></span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" @click="move(index, -1)" :disabled="index === 0"
+                                    class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">
+                                ↑
+                            </button>
+                            <button type="button" @click="move(index, 1)" :disabled="index === items.length - 1"
+                                    class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">
+                                ↓
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" @click="open = false"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                    Cancelar
+                </button>
+                <button type="button" @click="save()" :disabled="saving"
+                        class="px-4 py-2 text-xs font-bold text-white bg-slate-900 rounded-full hover:bg-slate-800 disabled:opacity-50 transition">
+                    <span x-text="saving ? 'Guardando...' : 'Guardar orden'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
                     </div>
                 </div>
 
@@ -2381,6 +2438,7 @@
                         this.savingManual = false;
                     }
                 },
+                
             };
         }
     </script>
@@ -2391,5 +2449,42 @@
             });
         }
     </script>
+    <script>
+    function calendarReorder() {
+        return {
+            open: false,
+            saving: false,
+            items: @json($calendars->map(fn($c) => ['id' => $c->id, 'name' => $c->name, 'color' => $c->color])->values()),
+            move(index, direction) {
+                const target = index + direction;
+                if (target < 0 || target >= this.items.length) return;
+                const copy = [...this.items];
+                [copy[index], copy[target]] = [copy[target], copy[index]];
+                this.items = copy;
+            },
+            async save() {
+                this.saving = true;
+                try {
+                    const res = await fetch('{{ route('calendars.reorder') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            calendar_ids: this.items.map(c => c.id),
+                        }),
+                    });
+                    if (!res.ok) throw new Error('Error guardando el orden');
+                    window.location.reload();
+                } catch (e) {
+                    alert('No se pudo guardar el orden de los calendarios.');
+                    this.saving = false;
+                }
+            }
+        };
+    }
+</script>
 </body>
 </html>

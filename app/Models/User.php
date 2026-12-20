@@ -29,10 +29,12 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
-    public function calendars()
+   public function calendars()
 {
     return $this->belongsToMany(\App\Models\Calendar::class)
-        ->withPivot('role', 'member_color')
-        ->withTimestamps();
+        ->withPivot('role', 'member_color', 'position')
+        ->withTimestamps()
+        ->orderBy('calendar_user.position')
+        ->orderBy('calendars.created_at');
 }
 }

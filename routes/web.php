@@ -68,6 +68,9 @@ Route::middleware('auth')->group(function () {
 
     // Perfil
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/calendars/reorder', [CalendarController::class, 'reorder'])
+    ->middleware('throttle:30,1')
+    ->name('calendars.reorder');
 });
 
 require __DIR__.'/auth.php';

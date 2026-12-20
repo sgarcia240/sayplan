@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Calendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class CalendarController extends Controller
 {
@@ -112,5 +113,27 @@ class CalendarController extends Controller
         return redirect()
             ->route('dashboard', ['calendar_id' => $nextCalendar->id])
             ->with('status', "Has dejado de ver el calendario «{$calendar->name}».");
+    }
+
+        public function reorder(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'calendar_ids' => ['required', 'array', 'min:1'],
+            'calendar_ids.*' => ['integer'],
+        ]);
+
+        $user = $request->user();
+        $allowedIds = $user->calendars()->pluck('calendars.id')->all();
+
+        $position = 1;
+        foreach ($data['calendar_ids'] as $calendarId) {
+            if (in_array((int) $calendarId, $allowedIds, true)) {
+                $user->calendars()->updateExistingPivot((int) $calendarId, [
+                    'position' => $position++,
+                ]);
+            }
+        }
+
+        return response()->json(['ok' => true]);
     }
 }
