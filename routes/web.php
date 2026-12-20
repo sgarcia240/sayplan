@@ -57,7 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/auth/google/callback', [CalendarSyncController::class, 'handleGoogleCallback'])
         ->name('calendars.google.callback');
     Route::post('/calendars/{calendar}/google/pull', [CalendarSyncController::class, 'pullGoogle'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:15,1')
         ->name('calendars.google.pull');
     Route::delete('/calendars/{calendar}/google/disconnect', [CalendarSyncController::class, 'disconnectGoogle'])
         ->name('calendars.google.disconnect');

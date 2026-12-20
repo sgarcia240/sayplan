@@ -136,6 +136,16 @@ class GoogleCalendarService
             try {
                 $totalChanges += $this->pullConnection($calendar, $connection);
             } catch (\Throwable $e) {
+                if ($this->isRevokedTokenError($e)) {
+                    Log::warning('Conexión Google revocada o sin refresh_token. Eliminando conexión.', [
+                        'calendar_id' => $calendar->id,
+                        'connection_id' => $connection->id,
+                        'user_id' => $connection->user_id,
+                    ]);
+                    $connection->delete();
+                    continue;
+                }
+
                 Log::error('Error descargando cambios desde Google Calendar: ' . $e->getMessage(), [
                     'calendar_id' => $calendar->id,
                     'connection_id' => $connection->id,
@@ -146,6 +156,12 @@ class GoogleCalendarService
         return $totalChanges;
     }
 
+    private function isRevokedTokenError(\Throwable $e): bool
+        {
+            return str_contains($e->getMessage(), 'invalid_grant')
+                || str_contains($e->getMessage(), 'Token caducado sin refresh_token');
+        }
+        
     private function pullConnection(Calendar $calendar, CalendarConnection $connection, bool $retried = false): int
     {
         $client = $this->buildAuthorizedClient($connection);

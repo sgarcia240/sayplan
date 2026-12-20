@@ -199,6 +199,10 @@ class CalendarSyncController extends Controller
         $events = $calendar->entries()
             ->with(['items', 'author', 'media', 'comments.author'])
             ->where('type', 'event')
+            ->where(function ($query) {
+                $query->where('starts_at', '>=', now()->subMonths(3))
+                    ->orWhereNull('starts_at');
+            })
             ->orderBy('starts_at')
             ->get();
 
