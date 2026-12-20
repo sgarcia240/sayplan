@@ -327,7 +327,7 @@
                  :style="`background: linear-gradient(135deg, ${calendarColor}14 0%, #ffffff 70%);`">
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Agenda</p>
-                    <h2 class="font-display font-extrabold text-lg sm:text-xl capitalize text-slate-900 leading-tight mt-0.5"
+                    <h2 class="font-display font-extrabold text-lg sm:text-xl first-letter:uppercase text-slate-900 leading-tight mt-0.5"
                         x-text="monthLabel"></h2>
                 </div>
 
@@ -410,7 +410,7 @@
 
         <!-- Cabecera de la lista de planes -->
         <div class="flex items-center justify-between px-1">
-            <h3 class="font-display font-bold text-sm text-slate-800 capitalize" x-text="selectedDateLabel"></h3>
+            <h3 class="font-display font-bold text-sm text-slate-800 first-letter:uppercase" x-text="selectedDateLabel"></h3>
             <button type="button" x-show="selectedDate" @click="selectedDate = null"
                 class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
                 Ver todo el mes
