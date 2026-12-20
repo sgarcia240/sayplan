@@ -41,7 +41,7 @@ class VoiceEntryController extends Controller
 
         $tz = $request->input('timezone', 'Europe/Madrid');
 
-        // 3. Contexto único de eventos, tareas/listas y notas recientes para que Gemini detecte edición o borrado
+        // 3. Contexto ligero de eventos, tareas/listas y notas recientes para que Gemini detecte edición o borrado
         $existingEntries = $calendar->entries()
             ->with('items:id,entry_id,text')
             ->where(function ($q) {
@@ -61,7 +61,7 @@ class VoiceEntryController extends Controller
                 'ends_at' => $e->ends_at?->timezone($tz)->format('Y-m-d H:i'),
                 'location' => $e->location,
                 'is_all_day' => (bool) $e->is_all_day,
-                'items' => $e->type === 'task' ? $e->items->pluck('text')->values()->all() : [],
+                'items' => $e->type === 'task' ? $e->items->take(15)->pluck('text')->values()->all() : [],
             ])
             ->values()
             ->all();
@@ -105,22 +105,32 @@ class VoiceEntryController extends Controller
             if ($entries->isNotEmpty()) {
                 $deletedIds = [];
                 $firstTitle = $entries->first()->title;
+                $googleEntriesToDelete = [];
 
                 foreach ($entries as $entry) {
                     $deletedIds[] = $entry->id;
 
-                    try {
-                        if ($entry->external_event_id && $entry->external_provider === 'google') {
-                            $googleSync->deleteEntryFromConnectedMembers($entry);
-                        }
-                    } catch (Throwable $e) {
-                        Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
-                            'entry_id' => $entry->id,
-                            'calendar_id' => $calendar->id,
-                        ]);
+                    if ($entry->external_event_id && $entry->external_provider === 'google') {
+                        $googleEntriesToDelete[] = clone $entry;
                     }
 
                     $entry->delete();
+                }
+
+                // Responder al instante y eliminar en Google Calendar justo después
+                if (! empty($googleEntriesToDelete)) {
+                    dispatch(function () use ($googleSync, $googleEntriesToDelete, $calendar) {
+                        foreach ($googleEntriesToDelete as $googleEntry) {
+                            try {
+                                $googleSync->deleteEntryFromConnectedMembers($googleEntry);
+                            } catch (Throwable $e) {
+                                Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
+                                    'entry_id' => $googleEntry->id,
+                                    'calendar_id' => $calendar->id,
+                                ]);
+                            }
+                        }
+                    })->afterResponse();
                 }
 
                 $count = count($deletedIds);
@@ -210,20 +220,24 @@ class VoiceEntryController extends Controller
                     }
                 }
 
-                try {
-                    if ($entry->external_event_id && $entry->external_provider === 'google') {
-                        $googleSync->updateEntryInConnectedMembers($entry->fresh());
-                    } elseif ($entry->type === 'event' && $entry->starts_at) {
-                        $googleSync->pushEntryToConnectedMembers($entry->fresh());
-                    }
-                } catch (Throwable $e) {
-                    Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
-                        'entry_id' => $entry->id,
-                        'calendar_id' => $calendar->id,
-                    ]);
-                }
-
                 $freshEntry = $entry->fresh(['items', 'author', 'media', 'comments.author']);
+
+                // Sincronizar con Google Calendar después de enviar la respuesta al móvil
+                dispatch(function () use ($googleSync, $freshEntry, $calendar) {
+                    try {
+                        if ($freshEntry->external_event_id && $freshEntry->external_provider === 'google') {
+                            $googleSync->updateEntryInConnectedMembers($freshEntry);
+                        } elseif ($freshEntry->type === 'event' && $freshEntry->starts_at) {
+                            $googleSync->pushEntryToConnectedMembers($freshEntry);
+                        }
+                    } catch (Throwable $e) {
+                        Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
+                            'entry_id' => $freshEntry->id,
+                            'calendar_id' => $calendar->id,
+                        ]);
+                    }
+                })->afterResponse();
+
                 $conflictWarning = $this->detectScheduleConflict($calendar, $freshEntry, $tz);
                 $baseSpeech = "He actualizado {$freshEntry->title}.";
 
@@ -282,15 +296,17 @@ class VoiceEntryController extends Controller
             return $entry->load(['items', 'author', 'media', 'comments']);
         });
 
-        // Sincronizar de forma síncrona con Google Calendar sin romper la respuesta si Google falla
-        try {
-            $googleSync->pushEntryToConnectedMembers($entry);
-        } catch (Throwable $e) {
-            Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
-                'entry_id' => $entry->id,
-                'calendar_id' => $calendar->id,
-            ]);
-        }
+        // Sincronizar con Google Calendar después de enviar la respuesta al móvil
+        dispatch(function () use ($googleSync, $entry, $calendar) {
+            try {
+                $googleSync->pushEntryToConnectedMembers($entry);
+            } catch (Throwable $e) {
+                Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
+                    'entry_id' => $entry->id,
+                    'calendar_id' => $calendar->id,
+                ]);
+            }
+        })->afterResponse();
 
         $conflictWarning = $this->detectScheduleConflict($calendar, $entry, $tz);
         $baseSpeech = $this->buildCreatedSpeech($entry, $tz);

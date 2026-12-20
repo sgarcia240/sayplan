@@ -121,7 +121,7 @@ Reglas estrictas de formato y fechas:
             try {
                 $request = Http::withHeaders([
                     'x-goog-api-key' => $apiKey,
-                ])->timeout(15)->connectTimeout(5);
+                ])->timeout(25)->connectTimeout(8);
 
                 if (app()->environment('local')) {
                     $request = $request->withoutVerifying();
