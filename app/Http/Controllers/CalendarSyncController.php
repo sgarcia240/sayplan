@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -172,10 +173,23 @@ class CalendarSyncController extends Controller
     {
         $this->authorizeCalendarAccess($request, $calendar);
 
+        $cacheKey = "google_pull_calendar_{$calendar->id}";
+
+        // Si ya se sincronizó hace menos de 60 segundos, no volver a llamar a Google
+        if (Cache::has($cacheKey)) {
+            return response()->json([
+                'synced' => true,
+                'changes' => 0,
+                'events' => null,
+                'cached' => true,
+            ]);
+        }
+
         try {
             $changes = $googleService->pullFromConnectedMembers($calendar);
+            Cache::put($cacheKey, true, now()->addSeconds(60));
         } catch (Throwable $e) {
-            Log::error('Error en pull manual de Google Calendar: ' . $e->getMessage(), [
+            Log::error('Error en pull automático de Google Calendar: ' . $e->getMessage(), [
                 'calendar_id' => $calendar->id,
             ]);
 

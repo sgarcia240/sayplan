@@ -1520,13 +1520,23 @@
                         });
                     }
 
-                    // Sincronizar cambios desde Google Calendar al abrir y cada 45 segundos
+                  // Sincronizar cambios desde Google Calendar al abrir, al volver a la app y cada 60 segundos
                     this.pullGoogleChanges();
-                    setInterval(() => {
+
+                    if (this._syncTimer) {
+                        clearInterval(this._syncTimer);
+                    }
+                    this._syncTimer = setInterval(() => {
                         if (document.visibilityState === 'visible') {
                             this.pullGoogleChanges();
                         }
-                    }, 45000);
+                    }, 60000);
+
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            this.pullGoogleChanges();
+                        }
+                    });
                 },
 
                 async pullGoogleChanges() {
