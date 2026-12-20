@@ -105,32 +105,22 @@ class VoiceEntryController extends Controller
             if ($entries->isNotEmpty()) {
                 $deletedIds = [];
                 $firstTitle = $entries->first()->title;
-                $googleEntriesToDelete = [];
 
                 foreach ($entries as $entry) {
                     $deletedIds[] = $entry->id;
 
-                    if ($entry->external_event_id && $entry->external_provider === 'google') {
-                        $googleEntriesToDelete[] = clone $entry;
+                    try {
+                        if ($entry->external_event_id && $entry->external_provider === 'google') {
+                            $googleSync->deleteEntryFromConnectedMembers($entry);
+                        }
+                    } catch (Throwable $e) {
+                        Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
+                            'entry_id' => $entry->id,
+                            'calendar_id' => $calendar->id,
+                        ]);
                     }
 
                     $entry->delete();
-                }
-
-                // Responder al instante y eliminar en Google Calendar justo después
-                if (! empty($googleEntriesToDelete)) {
-                    dispatch(function () use ($googleSync, $googleEntriesToDelete, $calendar) {
-                        foreach ($googleEntriesToDelete as $googleEntry) {
-                            try {
-                                $googleSync->deleteEntryFromConnectedMembers($googleEntry);
-                            } catch (Throwable $e) {
-                                Log::error('Error eliminando evento en Google Calendar: ' . $e->getMessage(), [
-                                    'entry_id' => $googleEntry->id,
-                                    'calendar_id' => $calendar->id,
-                                ]);
-                            }
-                        }
-                    })->afterResponse();
                 }
 
                 $count = count($deletedIds);
@@ -222,21 +212,18 @@ class VoiceEntryController extends Controller
 
                 $freshEntry = $entry->fresh(['items', 'author', 'media', 'comments.author']);
 
-                // Sincronizar con Google Calendar después de enviar la respuesta al móvil
-                dispatch(function () use ($googleSync, $freshEntry, $calendar) {
-                    try {
-                        if ($freshEntry->external_event_id && $freshEntry->external_provider === 'google') {
-                            $googleSync->updateEntryInConnectedMembers($freshEntry);
-                        } elseif ($freshEntry->type === 'event' && $freshEntry->starts_at) {
-                            $googleSync->pushEntryToConnectedMembers($freshEntry);
-                        }
-                    } catch (Throwable $e) {
-                        Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
-                            'entry_id' => $freshEntry->id,
-                            'calendar_id' => $calendar->id,
-                        ]);
+                try {
+                    if ($freshEntry->external_event_id && $freshEntry->external_provider === 'google') {
+                        $googleSync->updateEntryInConnectedMembers($freshEntry);
+                    } elseif ($freshEntry->type === 'event' && $freshEntry->starts_at) {
+                        $googleSync->pushEntryToConnectedMembers($freshEntry);
                     }
-                })->afterResponse();
+                } catch (Throwable $e) {
+                    Log::error('Error sincronizando actualización con Google Calendar: ' . $e->getMessage(), [
+                        'entry_id' => $freshEntry->id,
+                        'calendar_id' => $calendar->id,
+                    ]);
+                }
 
                 $conflictWarning = $this->detectScheduleConflict($calendar, $freshEntry, $tz);
                 $baseSpeech = "He actualizado {$freshEntry->title}.";
@@ -296,17 +283,14 @@ class VoiceEntryController extends Controller
             return $entry->load(['items', 'author', 'media', 'comments']);
         });
 
-        // Sincronizar con Google Calendar después de enviar la respuesta al móvil
-        dispatch(function () use ($googleSync, $entry, $calendar) {
-            try {
-                $googleSync->pushEntryToConnectedMembers($entry);
-            } catch (Throwable $e) {
-                Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
-                    'entry_id' => $entry->id,
-                    'calendar_id' => $calendar->id,
-                ]);
-            }
-        })->afterResponse();
+        try {
+            $googleSync->pushEntryToConnectedMembers($entry);
+        } catch (Throwable $e) {
+            Log::error('Error sincronizando entrada con Google Calendar: ' . $e->getMessage(), [
+                'entry_id' => $entry->id,
+                'calendar_id' => $calendar->id,
+            ]);
+        }
 
         $conflictWarning = $this->detectScheduleConflict($calendar, $entry, $tz);
         $baseSpeech = $this->buildCreatedSpeech($entry, $tz);
