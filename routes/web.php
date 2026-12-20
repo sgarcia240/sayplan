@@ -35,7 +35,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/calendars/{calendar}/leave', [CalendarController::class, 'leave'])->name('calendars.leave');
 
     // Entradas, voz y vaciado
-    Route::post('/calendars/{calendar}/voice', [VoiceEntryController::class, 'store'])
+    Route::post('/calendars/{calendar}/voice-entries', [VoiceEntryController::class, 'store'])
         ->middleware('throttle:15,1') // máx. 15 audios por minuto por usuario/IP
         ->name('voice.store');
     Route::post('/calendars/{calendar}/entries', [EntryController::class, 'store'])->name('entries.store');
