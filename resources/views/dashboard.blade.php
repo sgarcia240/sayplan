@@ -1520,7 +1520,7 @@
                         });
                     }
 
-                  // Sincronizar cambios desde Google Calendar al abrir, al volver a la app y cada 60 segundos
+                 // Sincronizar cambios desde Google Calendar al abrir, al volver a la app y cada 60 segundos
                     this.pullGoogleChanges();
 
                     if (this._syncTimer) {
@@ -1532,19 +1532,27 @@
                         }
                     }, 60000);
 
-                    document.addEventListener('visibilitychange', () => {
+                    const triggerSync = () => {
                         if (document.visibilityState === 'visible') {
                             this.pullGoogleChanges();
                         }
-                    });
+                    };
+                    document.addEventListener('visibilitychange', triggerSync);
+                    window.addEventListener('focus', triggerSync);
+                    window.addEventListener('pageshow', triggerSync);
                 },
 
                 async pullGoogleChanges() {
                     if (!this.calendarId || this.isSyncingGoogle) return;
                     this.isSyncingGoogle = true;
+
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
                     try {
                         const res = await fetch(`/calendars/${this.calendarId}/google/pull`, {
                             method: 'POST',
+                            signal: controller.signal,
                             headers: {
                                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                                 'Accept': 'application/json',
@@ -1563,6 +1571,7 @@
                     } catch (e) {
                         console.error('Error sincronizando desde Google Calendar:', e);
                     } finally {
+                        clearTimeout(timeoutId);
                         this.isSyncingGoogle = false;
                     }
                 },

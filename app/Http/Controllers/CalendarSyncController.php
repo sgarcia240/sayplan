@@ -187,7 +187,7 @@ class CalendarSyncController extends Controller
 
         try {
             $changes = $googleService->pullFromConnectedMembers($calendar);
-            Cache::put($cacheKey, true, now()->addSeconds(60));
+            Cache::put($cacheKey, true, now()->addSeconds(45));
         } catch (Throwable $e) {
             Log::error('Error en pull automático de Google Calendar: ' . $e->getMessage(), [
                 'calendar_id' => $calendar->id,
