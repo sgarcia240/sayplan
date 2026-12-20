@@ -125,33 +125,33 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button"
-                        x-show="canInstallPwa"
-                        x-cloak
-                        @click="triggerInstallPwa()"
-                        title="Instalar SayPlan"
-                        class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                        </svg>
-                        <span class="hidden sm:inline lg:hidden xl:inline">Instalar</span>
-                    </button>
+               <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Botón Instalar solo en escritorio (md+) -->
+                <button type="button"
+                    x-show="canInstallPwa"
+                    x-cloak
+                    @click="triggerInstallPwa()"
+                    title="Instalar SayPlan"
+                    class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span class="hidden lg:inline">Instalar</span>
+                </button>
 
-                    <!-- Usuario solo visible aquí en móvil para no saturar la fila de botones -->
-                    <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
-                        <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
-                            {{ mb_substr(auth()->user()->name, 0, 1) }}
-                        </span>
-                        <button type="button"
-                                @click="showLogoutModal = true"
-                                class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200 transition">
-                            Salir
-                        </button>
-                    </div>
+                <!-- Usuario solo visible aquí en móvil -->
+                <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
+                        {{ mb_substr(auth()->user()->name, 0, 1) }}
+                    </span>
+                    <button type="button"
+                            @click="showLogoutModal = true"
+                            class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200 transition">
+                        Salir
+                    </button>
                 </div>
             </div>
-
+        </div>
             <!-- BLOQUE DE ACCIONES + ESTADO GOOGLE + USUARIO EN ESCRITORIO -->
             <div class="flex items-center justify-center sm:justify-start lg:justify-end gap-1.5 flex-wrap xl:flex-nowrap min-w-0">
                 <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
@@ -197,7 +197,7 @@
                 <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
                 @if($googleConnected)
                     <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
-                         title="Sincronizado con Google Calendar">
+                        title="Sincronizado con Google Calendar">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="text-[11px] font-bold text-emerald-800 whitespace-nowrap">Google conectado</span>
                         <button type="button"
@@ -217,13 +217,26 @@
                         </button>
                     @else
                         <a href="{{ route('calendars.google.connect', $calendar) }}"
-                           title="Conectar este calendario con Google Calendar"
-                           class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                        title="Conectar este calendario con Google Calendar"
+                        class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-amber-300"></span>
                             <span>Conectar Google</span>
                         </a>
                     @endif
                 @endif
+
+                <!-- BOTÓN INSTALAR (solo visible en móvil aquí) -->
+                <button type="button"
+                    x-show="canInstallPwa"
+                    x-cloak
+                    @click="triggerInstallPwa()"
+                    title="Instalar SayPlan"
+                    class="inline-flex md:hidden items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-full border border-slate-200/80 transition shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Instalar</span>
+                </button>
 
                 <!-- Usuario visible en escritorio en la misma línea -->
                 <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
@@ -241,7 +254,7 @@
                     </button>
                 </div>
             </div>
-        </div>
+       </div>
     </header>
    <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
     <div x-show="showLogoutModal" x-cloak x-transition.opacity
