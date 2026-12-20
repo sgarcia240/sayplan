@@ -9,7 +9,9 @@ use Carbon\Carbon;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Calendar\Event as GoogleEvent;
+use Google\Service\Calendar\EventDateTime;
 use Google\Service\Exception as GoogleException;
+use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
@@ -24,9 +26,11 @@ class GoogleCalendarService
         $client->setAccessType('offline');
         $client->setPrompt('select_account consent');
 
+        $guzzleOptions = ['timeout' => 15, 'connect_timeout' => 5];
         if (app()->environment('local')) {
-            $client->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
+            $guzzleOptions['verify'] = false;
         }
+        $client->setHttpClient(new GuzzleClient($guzzleOptions));
 
         return $client;
     }
@@ -60,7 +64,7 @@ class GoogleCalendarService
                 $connection->update([
                     'access_token' => $newToken['access_token'],
                     'refresh_token' => $newToken['refresh_token'] ?? $connection->refresh_token,
-                    'expires_at' => now()->addSeconds($newToken['expires_in'] ?? 3500),
+                    'expires_at' => now()->addSeconds((int) ($newToken['expires_in'] ?? 3500)),
                 ]);
 
                 $client->setAccessToken($newToken);
@@ -68,6 +72,53 @@ class GoogleCalendarService
         }
 
         return $client;
+    }
+
+    private function resolveConnection(Entry $entry): ?CalendarConnection
+    {
+        return CalendarConnection::where('calendar_id', $entry->calendar_id)
+            ->where('user_id', $entry->user_id)
+            ->where('provider', 'google')
+            ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('user_id', auth()->id())
+                ->where('provider', 'google')
+                ->first()
+            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
+                ->where('provider', 'google')
+                ->first();
+    }
+
+    private function buildEventTimePayloads(Entry $entry): array
+    {
+        $tz = config('app.timezone', 'Europe/Madrid');
+        $startsAt = $entry->starts_at->copy()->timezone($tz);
+        $endsAt = $entry->ends_at ? $entry->ends_at->copy()->timezone($tz) : null;
+
+        if ($entry->is_all_day) {
+            $startDate = $startsAt->format('Y-m-d');
+            $endDate = ($endsAt && $endsAt->format('Y-m-d') > $startDate)
+                ? $endsAt->format('Y-m-d')
+                : $startsAt->copy()->addDay()->format('Y-m-d');
+
+            return [
+                ['date' => $startDate],
+                ['date' => $endDate],
+            ];
+        }
+
+        return [
+            ['dateTime' => $startsAt->toRfc3339String(), 'timeZone' => $tz],
+            ['dateTime' => ($endsAt ?? $startsAt->copy()->addHour())->toRfc3339String(), 'timeZone' => $tz],
+        ];
+    }
+
+    private function buildEventDescription(Entry $entry): string
+    {
+        return trim(
+            ($entry->content ?? '')
+            . ($entry->raw_transcription ? "\nDictado en SayPlan: \"{$entry->raw_transcription}\"" : '')
+        );
     }
 
     /**
@@ -95,7 +146,7 @@ class GoogleCalendarService
         return $totalChanges;
     }
 
-    private function pullConnection(Calendar $calendar, CalendarConnection $connection): int
+    private function pullConnection(Calendar $calendar, CalendarConnection $connection, bool $retried = false): int
     {
         $client = $this->buildAuthorizedClient($connection);
         $service = new GoogleCalendar($client);
@@ -137,10 +188,10 @@ class GoogleCalendarService
                 ]);
             }
         } catch (GoogleException $e) {
-            // Si el syncToken caducó (410 Gone), limpiarlo y reintentar
-            if ($e->getCode() === 410) {
+            // Si el syncToken caducó (410 Gone), limpiarlo y reintentar una sola vez
+            if ($e->getCode() === 410 && ! $retried) {
                 $connection->update(['sync_token' => null]);
-                return $this->pullConnection($calendar, $connection);
+                return $this->pullConnection($calendar, $connection, true);
             }
             throw $e;
         }
@@ -191,8 +242,8 @@ class GoogleCalendarService
                 : $startsAt->copy()->addHour();
         }
 
-        $title = $googleEvent->getSummary() ?: 'Evento de Google Calendar';
-        $location = $googleEvent->getLocation() ?: null;
+        $title = mb_substr($googleEvent->getSummary() ?: 'Evento de Google Calendar', 0, 255);
+        $location = $googleEvent->getLocation() ? mb_substr($googleEvent->getLocation(), 0, 255) : null;
 
         // Limpiar la firma automática de SayPlan para no duplicarla en content
         $rawDesc = $googleEvent->getDescription() ?? '';
@@ -200,7 +251,6 @@ class GoogleCalendarService
         $content = $cleanDesc !== '' ? $cleanDesc : null;
 
         if ($existing) {
-            // Evitar marcar cambio si los datos ya son idénticos
             $sameTitle = $existing->title === $title;
             $sameLocation = ($existing->location ?: null) === $location;
             $sameContent = ($existing->content ?: null) === $content;
@@ -225,7 +275,6 @@ class GoogleCalendarService
             return true;
         }
 
-        // Evento creado directamente en Google Calendar -> crearlo en SayPlan
         $calendar->entries()->create([
             'user_id' => $connection->user_id,
             'type' => 'event',
@@ -258,33 +307,12 @@ class GoogleCalendarService
                 $client = $this->buildAuthorizedClient($connection);
                 $service = new GoogleCalendar($client);
 
-                $tz = 'Europe/Madrid';
-                $startsAt = $entry->starts_at->copy()->timezone($tz);
-                $endsAt = $entry->ends_at ? $entry->ends_at->copy()->timezone($tz) : null;
-
-                if ($entry->is_all_day) {
-                    $startDate = $startsAt->format('Y-m-d');
-                    $endDate = ($endsAt && $endsAt->format('Y-m-d') > $startDate)
-                        ? $endsAt->format('Y-m-d')
-                        : $startsAt->copy()->addDay()->format('Y-m-d');
-
-                    $startPayload = ['date' => $startDate];
-                    $endPayload = ['date' => $endDate];
-                } else {
-                    $startPayload = [
-                        'dateTime' => $startsAt->toRfc3339String(),
-                        'timeZone' => $tz,
-                    ];
-                    $endPayload = [
-                        'dateTime' => ($endsAt ?? $startsAt->copy()->addHour())->toRfc3339String(),
-                        'timeZone' => $tz,
-                    ];
-                }
+                [$startPayload, $endPayload] = $this->buildEventTimePayloads($entry);
 
                 $googleEvent = new GoogleEvent([
                     'summary' => $entry->title,
                     'location' => $entry->location,
-                    'description' => trim(($entry->content ?? '') . ($entry->raw_transcription ? "\nDictado en SayPlan: \"{$entry->raw_transcription}\"" : '')),
+                    'description' => $this->buildEventDescription($entry),
                     'start' => $startPayload,
                     'end' => $endPayload,
                 ]);
@@ -301,7 +329,6 @@ class GoogleCalendarService
                 Log::info('Evento creado en Google Calendar', [
                     'entry_id' => $entry->id,
                     'google_event_id' => $created->getId(),
-                    'db_external_event_id' => $entry->fresh()->external_event_id,
                 ]);
             } catch (\Throwable $e) {
                 Log::error('Fallo al subir evento a Google Calendar: ' . $e->getMessage(), [
@@ -323,18 +350,7 @@ class GoogleCalendarService
             return;
         }
 
-        $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
-            ->where('user_id', $entry->user_id)
-            ->where('provider', 'google')
-            ->first()
-            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-                ->where('user_id', auth()->id())
-                ->where('provider', 'google')
-                ->first()
-            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-                ->where('provider', 'google')
-                ->first();
-
+        $connection = $this->resolveConnection($entry);
         if (! $connection) {
             return;
         }
@@ -343,37 +359,15 @@ class GoogleCalendarService
             $client = $this->buildAuthorizedClient($connection);
             $service = new GoogleCalendar($client);
 
-            $tz = 'Europe/Madrid';
-            $startsAt = $entry->starts_at->copy()->timezone($tz);
-            $endsAt = $entry->ends_at ? $entry->ends_at->copy()->timezone($tz) : null;
-
-            if ($entry->is_all_day) {
-                $startDate = $startsAt->format('Y-m-d');
-                $endDate = ($endsAt && $endsAt->format('Y-m-d') > $startDate)
-                    ? $endsAt->format('Y-m-d')
-                    : $startsAt->copy()->addDay()->format('Y-m-d');
-
-                $startPayload = ['date' => $startDate];
-                $endPayload = ['date' => $endDate];
-            } else {
-                $startPayload = [
-                    'dateTime' => $startsAt->toRfc3339String(),
-                    'timeZone' => $tz,
-                ];
-                $endPayload = [
-                    'dateTime' => ($endsAt ?? $startsAt->copy()->addHour())->toRfc3339String(),
-                    'timeZone' => $tz,
-                ];
-            }
-
+            [$startPayload, $endPayload] = $this->buildEventTimePayloads($entry);
             $calendarId = $connection->external_calendar_id ?: 'primary';
-            $googleEvent = $service->events->get($calendarId, $entry->external_event_id);
 
+            $googleEvent = $service->events->get($calendarId, $entry->external_event_id);
             $googleEvent->setSummary($entry->title);
             $googleEvent->setLocation($entry->location);
-            $googleEvent->setDescription(trim(($entry->content ?? '') . ($entry->raw_transcription ? "\nDictado en SayPlan: \"{$entry->raw_transcription}\"" : '')));
-            $googleEvent->setStart(new \Google\Service\Calendar\EventDateTime($startPayload));
-            $googleEvent->setEnd(new \Google\Service\Calendar\EventDateTime($endPayload));
+            $googleEvent->setDescription($this->buildEventDescription($entry));
+            $googleEvent->setStart(new EventDateTime($startPayload));
+            $googleEvent->setEnd(new EventDateTime($endPayload));
 
             if ($googleEvent->getStatus() === 'cancelled') {
                 $googleEvent->setStatus('confirmed');
@@ -398,30 +392,11 @@ class GoogleCalendarService
     public function deleteEntryFromConnectedMembers(Entry $entry): void
     {
         if (! $entry->external_event_id || $entry->external_provider !== 'google') {
-            Log::warning('Borrado omitido en Google: entrada sin external_event_id', [
-                'entry_id' => $entry->id,
-                'external_event_id' => $entry->external_event_id,
-                'external_provider' => $entry->external_provider,
-            ]);
             return;
         }
 
-        $connection = CalendarConnection::where('calendar_id', $entry->calendar_id)
-            ->where('user_id', $entry->user_id)
-            ->where('provider', 'google')
-            ->first()
-            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-                ->where('user_id', auth()->id())
-                ->where('provider', 'google')
-                ->first()
-            ?? CalendarConnection::where('calendar_id', $entry->calendar_id)
-                ->where('provider', 'google')
-                ->first();
-
+        $connection = $this->resolveConnection($entry);
         if (! $connection) {
-            Log::warning('Borrado omitido en Google: sin CalendarConnection activa', [
-                'entry_id' => $entry->id,
-            ]);
             return;
         }
 
@@ -431,6 +406,18 @@ class GoogleCalendarService
             $service->events->delete($connection->external_calendar_id ?: 'primary', $entry->external_event_id);
 
             Log::info('Evento eliminado de Google Calendar', [
+                'entry_id' => $entry->id,
+                'external_event_id' => $entry->external_event_id,
+            ]);
+        } catch (GoogleException $e) {
+            if (in_array($e->getCode(), [404, 410], true)) {
+                Log::warning('Evento ya no existía en Google Calendar al borrar', [
+                    'entry_id' => $entry->id,
+                    'external_event_id' => $entry->external_event_id,
+                ]);
+                return;
+            }
+            Log::error('Fallo al eliminar evento en Google Calendar: ' . $e->getMessage(), [
                 'entry_id' => $entry->id,
                 'external_event_id' => $entry->external_event_id,
             ]);

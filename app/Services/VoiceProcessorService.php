@@ -4,7 +4,9 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 class VoiceProcessorService
 {
@@ -13,7 +15,11 @@ class VoiceProcessorService
         string $timezone = 'Europe/Madrid',
         array $existingEvents = []
     ): array {
-        $apiKey = config('services.gemini.key');
+        $apiKey = (string) config('services.gemini.key');
+        if ($apiKey === '') {
+            throw new RuntimeException('El servicio de voz no está configurado correctamente.');
+        }
+
         $now = now($timezone)->format('Y-m-d H:i:s (l)');
 
         $rawContent = file_get_contents($audioFile->getRealPath());
@@ -112,10 +118,24 @@ Reglas estrictas de formato y fechas:
         $lastError = '';
 
         foreach ($models as $model) {
-           $response = Http::withoutVerifying()
-                ->timeout(12)
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", $payload);
-                
+            try {
+                $request = Http::withHeaders([
+                    'x-goog-api-key' => $apiKey,
+                ])->timeout(15)->connectTimeout(5);
+
+                if (app()->environment('local')) {
+                    $request = $request->withoutVerifying();
+                }
+
+                $response = $request->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent",
+                    $payload
+                );
+            } catch (Throwable $e) {
+                $lastError = "Excepción ({$model}): " . $e->getMessage();
+                continue;
+            }
+
             if ($response->successful()) {
                 $jsonText = (string) $response->json('candidates.0.content.parts.0.text', '');
                 $cleanJson = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($jsonText));
@@ -129,18 +149,20 @@ Reglas estrictas de formato y fechas:
                     return $structured;
                 }
 
-                $lastError = 'Respuesta JSON inválida de Gemini: ' . $jsonText;
+                $lastError = "Respuesta JSON inválida de Gemini ({$model})";
                 continue;
             }
 
             $lastError = "HTTP {$response->status()} ({$model}): " . $response->body();
 
-            // Solo pasa al modelo de respaldo si hay saturación temporal (429/503) o error de servidor
-            if (! in_array($response->status(), [404, 429, 500, 502, 503, 504])) {
+            // Solo pasa al modelo de respaldo si hay saturación temporal (429/503), no encontrado (404) o error de servidor
+            if (! in_array($response->status(), [404, 429, 500, 502, 503, 504], true)) {
                 break;
             }
         }
 
-        throw new RuntimeException('Error al procesar el audio con Gemini: ' . $lastError);
+        Log::error('Error procesando audio con Gemini: ' . $lastError);
+
+        throw new RuntimeException('No se pudo procesar el audio en este momento. Inténtalo de nuevo en unos segundos.');
     }
 }
