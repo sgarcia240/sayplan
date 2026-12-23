@@ -256,10 +256,12 @@
             @endif
 
             <!-- Apple Calendar -->
-            <a href="{{ $webcalUrl }}" title="Suscribirse en Apple Calendar (iPhone / Mac)"
-               class="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+            <a href="{{ $webcalUrl }}"
+            data-tour="apple"
+            title="Suscribirse en Apple Calendar (iPhone / Mac)"
+            class="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
                 <span>🍎</span>
-                <span class="hidden lg:inline">Apple</span>
+                <span class="hidden lg:inline">Apple Calendar</span>
             </a>
 
             <!-- Instalar (solo móvil) -->
@@ -2756,6 +2758,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     description: 'Conecta tu cuenta para que todo se sincronice en tiempo real.',
                     side: 'bottom',
                     align: 'center',
+                }
+            },
+            {
+                element: '[data-tour="apple"]',
+                popover: {
+                    title: '🍎 Suscríbete en Apple Calendar',
+                    description: '¿Usas iPhone, iPad o Mac? Pulsa aquí para añadir este calendario a tu app Calendario de Apple y que se actualice solo.',
+                    side: 'bottom',
+                    align: 'end'
                 }
             },
             {
