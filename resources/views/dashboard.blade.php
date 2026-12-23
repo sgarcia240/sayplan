@@ -145,7 +145,7 @@
 
                 <!-- Menú desplegable Opciones en ESCRITORIO (solo Usuarios, Cómo funciona e Instalar) -->
                 <div class="hidden md:block relative shrink-0" x-data="{ openMenu: false }" @click.away="openMenu = false">
-                    <button type="button" @click="openMenu = !openMenu"
+                    <button type="button" data-tour="help" @click="openMenu = !openMenu"
                         title="Más opciones"
                         class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 px-2.5 py-1.5 rounded-full transition whitespace-nowrap">
                         <span>⚙️</span>
@@ -164,7 +164,7 @@
                             </a>
                         @endif
 
-                        <button type="button" data-tour="help" @click="openMenu = false; showHelp = true"
+                        <button type="button" @click="openMenu = false; showHelp = true"
                             class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2 transition">
                             <span>💡</span><span>Cómo funciona</span>
                         </button>
@@ -2763,21 +2763,21 @@ document.addEventListener('DOMContentLoaded', () => {
             {
                 element: '[data-tour="apple"]',
                 popover: {
-                    title: '🍎 Suscríbete en Apple Calendar',
+                    title: '5. Suscríbete en Apple Calendar',
                     description: '¿Usas iPhone, iPad o Mac? Pulsa aquí para añadir este calendario a tu app Calendario de Apple y que se actualice solo.',
                     side: 'bottom',
                     align: 'end'
                 }
             },
             {
-                element: '[data-tour="help"]',
-                popover: {
-                    title: '5. Guía y tour',
-                    description: 'Aquí puedes ver todos los comandos de voz o repetir este tour cuando quieras.',
-                    side: 'bottom',
-                    align: 'center',
+                    element: '[data-tour="help"]',
+                    popover: {
+                        title: '6. Guía y tour',
+                        description: 'Dentro de Opciones (o en el icono 💡 en móvil) puedes ver todos los comandos de voz o repetir este tour cuando quieras.',
+                        side: 'bottom',
+                        align: 'center',
+                    }
                 }
-            }
         ].filter(step => document.querySelector(step.element)); // Ignora los que no existan en pantalla
 
         const tour = driver({
