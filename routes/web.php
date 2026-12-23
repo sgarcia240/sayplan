@@ -8,6 +8,10 @@ use App\Http\Controllers\EntryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VoiceEntryController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CalendarIcsFeedController;
+
+Route::get('/feeds/calendars/{token}.ics', [CalendarIcsFeedController::class, 'show'])
+    ->name('calendars.ics.feed');
 
 // Feed iCal público (protegido por token y rate-limit)
 Route::get('/ical/{token}/calendar.ics', [CalendarSyncController::class, 'feed'])

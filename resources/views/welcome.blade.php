@@ -41,6 +41,9 @@
       x-data="{
           mode: '{{ $inviteCode || $errors->has('name') || $errors->has('password_confirmation') || $errors->has('access_code') ? 'register' : 'login' }}',
           demo: 'event',
+          showLoginPassword: false,
+          showRegPassword: false,
+          showRegConfirm: false,
           init() {
               const params = new URLSearchParams(window.location.search);
               const code = params.get('code') || params.get('invite') || params.get('access_code');
@@ -185,16 +188,16 @@
                     </p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Google Calendar -->
+                        <!-- Google y Apple Calendar -->
                         <div class="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-3.5 transition">
                             <div class="flex items-center gap-2 mb-1">
                                 <span class="w-7 h-7 rounded-lg bg-blue-500/25 border border-blue-400/30 flex items-center justify-center text-sm shrink-0">
                                     📅
                                 </span>
-                                <h3 class="font-display font-bold text-xs text-white">Conectado con Google Calendar</h3>
+                                <h3 class="font-display font-bold text-xs text-white">Google y Apple Calendar</h3>
                             </div>
                             <p class="text-[11px] text-slate-300 leading-relaxed">
-                                Sincroniza tus calendarios con Google para ver y actualizar tus planes desde cualquier sitio.
+                                Sincroniza tus calendarios con Google o suscríbete desde iPhone, iPad y Mac con Apple Calendar.
                             </p>
                         </div>
 
@@ -255,7 +258,7 @@
 
             <!-- Pie del panel izquierdo -->
             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-2">
-                <span>Sincronizado con Google Calendar & iCal</span>
+                <span>Google Calendar, Apple Calendar & iCal</span>
                 <span>&copy; {{ date('Y') }} SayPlan</span>
                 <a href="{{ route('privacy') }}" class="hover:text-white underline">Privacidad</a>
             </div>
@@ -273,6 +276,9 @@
                     <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-slate-600">
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
                             📅 Google Calendar
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 text-white border border-slate-800">
+                            🍎 Apple Calendar
                         </span>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
                             👥 Calendarios compartidos
@@ -326,9 +332,22 @@
                                 </a>
                             @endif
                         </div>
-                        <input id="login_password" type="password" name="password" required
-                            placeholder="••••••••••" autocomplete="current-password"
-                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                        <div class="relative">
+                            <input id="login_password" :type="showLoginPassword ? 'text' : 'password'" name="password" required
+                                placeholder="••••••••••" autocomplete="current-password"
+                                class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                            <button type="button" @click="showLoginPassword = !showLoginPassword"
+                                :aria-label="showLoginPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition">
+                                <svg x-show="!showLoginPassword" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                <svg x-show="showLoginPassword" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="flex items-center justify-between">
@@ -371,9 +390,22 @@
 
                     <div>
                         <label for="reg_password" class="block text-sm font-medium text-slate-700 mb-1.5">Contraseña</label>
-                        <input id="reg_password" type="password" name="password" required
-                            placeholder="Mínimo 10 caracteres" autocomplete="new-password"
-                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                        <div class="relative">
+                            <input id="reg_password" :type="showRegPassword ? 'text' : 'password'" name="password" required
+                                placeholder="Mínimo 10 caracteres" autocomplete="new-password"
+                                class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                            <button type="button" @click="showRegPassword = !showRegPassword"
+                                :aria-label="showRegPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition">
+                                <svg x-show="!showRegPassword" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                <svg x-show="showRegPassword" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                                </svg>
+                            </button>
+                        </div>
                         <p class="text-[11px] text-slate-500 mt-1">
                             Usa al menos 10 caracteres con mayúsculas, minúsculas, números y un símbolo.
                         </p>
@@ -381,9 +413,22 @@
 
                     <div>
                         <label for="reg_password_confirmation" class="block text-sm font-medium text-slate-700 mb-1.5">Confirmar contraseña</label>
-                        <input id="reg_password_confirmation" type="password" name="password_confirmation" required
-                            placeholder="Repite tu contraseña" autocomplete="new-password"
-                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                        <div class="relative">
+                            <input id="reg_password_confirmation" :type="showRegConfirm ? 'text' : 'password'" name="password_confirmation" required
+                                placeholder="Repite tu contraseña" autocomplete="new-password"
+                                class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
+                            <button type="button" @click="showRegConfirm = !showRegConfirm"
+                                :aria-label="showRegConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition">
+                                <svg x-show="!showRegConfirm" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                <svg x-show="showRegConfirm" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit"

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -12,6 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#2563EB">
     <meta name="mobile-web-app-capable" content="yes">
@@ -27,235 +30,260 @@
 </head>
 <body class="bg-slate-50 text-slate-900 pb-28 select-none" x-data="sayPlanApp()">
 
-<!-- CABECERA: 1 LÍNEA EN ESCRITORIO, 2 FILAS SIN SCROLL EN MÓVIL -->
-   <header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5">
-        @php
-        $googleConnected = \App\Models\CalendarConnection::where('user_id', auth()->id())
-            ->where('calendar_id', $calendar->id)
-            ->where('provider', 'google')
-            ->exists();
-        @endphp
-        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-            <!-- BLOQUE SUPERIOR EN MÓVIL/TABLET (IZQUIERDA EN PC): Calendario + Usuario en móvil -->
-            <div class="flex items-center justify-between gap-2 min-w-0 shrink-0">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0"
-                         style="background-color: {{ $calendar->color ?: '#2563EB' }}">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-                        </svg>
+<header class="sticky top-0 z-[60] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5">
+    @php
+    $googleConnected = \App\Models\CalendarConnection::where('user_id', auth()->id())
+        ->where('calendar_id', $calendar->id)
+        ->where('provider', 'google')
+        ->exists();
+    $icsToken = $calendar->ensureIcsToken();
+    $webcalUrl = preg_replace('/^https?:/', 'webcal:', route('calendars.ics.feed', ['token' => $icsToken]));
+    @endphp
+
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row md:items-center md:justify-between gap-2">
+        <!-- IZQUIERDA: Logo + Selector + Acciones de calendario + Opciones en PC -->
+        <div class="flex items-center justify-between lg:justify-start gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0"
+                     style="background-color: {{ $calendar->color ?: '#2563EB' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+                    </svg>
+                </div>
+
+                <div class="flex flex-col min-w-0" x-data="calendarReorder()">
+                    <div data-tour="calendar-switcher" class="flex items-center gap-1 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
+                        <select onchange="window.location.href='?calendar_id='+this.value"
+                                class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[140px] sm:max-w-[180px] leading-tight">
+                            @foreach($calendars as $cal)
+                                <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
+                                    ● {{ $cal->name }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        @if($calendars->count() > 1)
+                            <button type="button" @click="open = true" title="Ordenar calendarios"
+                                    class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95 shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5"/>
+                                </svg>
+                            </button>
+                        @endif
                     </div>
 
-                    <div class="flex flex-col min-w-0" x-data="calendarReorder()">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $calendar->color ?: '#2563EB' }}"></span>
-                            <select onchange="window.location.href='?calendar_id='+this.value"
-                                    class="font-display font-bold text-base text-slate-900 bg-transparent focus:outline-none truncate max-w-[160px] sm:max-w-[205px] leading-tight">
-                                @foreach($calendars as $cal)
-                                    <option value="{{ $cal->id }}" @selected($cal->id === $calendar->id)>
-                                        ● {{ $cal->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                    @if((int) $calendar->owner_id !== (int) auth()->id())
+                        <span title="Calendario compartido por {{ $calendar->owner->name ?? 'otro usuario' }}"
+                            class="text-[11px] font-medium text-slate-500 pl-4 truncate leading-tight">
+                            👤 Compartido por <strong class="font-semibold text-slate-700">{{ $calendar->owner->name ?? 'Usuario' }}</strong>
+                        </span>
+                    @endif
 
-                            @if($calendars->count() > 1)
-                                <button type="button" @click="open = true" title="Ordenar calendarios"
-                                        class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95 shrink-0">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5"/>
-                                    </svg>
-                                </button>
-                            @endif
+                    <!-- Modal ordenar calendarios -->
+                    <template x-teleport="body">
+                        <div x-show="open" x-cloak
+                            class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+                            @click.self="open = false">
+                            <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+                                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                    <h3 class="font-display font-bold text-slate-900 text-base">Ordenar calendarios</h3>
+                                    <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+                                </div>
+                                <div class="p-4 space-y-2 max-h-[60vh] overflow-y-auto">
+                                    <template x-for="(cal, index) in items" :key="cal.id">
+                                        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                                            <div class="flex items-center gap-2.5 min-w-0">
+                                                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background-color: ${cal.color || '#2563EB'}`"></span>
+                                                <span class="text-sm font-semibold text-slate-800 truncate" x-text="cal.name"></span>
+                                            </div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" @click="move(index, -1)" :disabled="index === 0"
+                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">↑</button>
+                                                <button type="button" @click="move(index, 1)" :disabled="index === items.length - 1"
+                                                        class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">↓</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2">
+                                    <button type="button" @click="open = false" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900">Cancelar</button>
+                                    <button type="button" @click="save()" :disabled="saving"
+                                            class="px-4 py-2 text-xs font-bold text-white bg-slate-900 rounded-full hover:bg-slate-800 disabled:opacity-50 transition">
+                                        <span x-text="saving ? 'Guardando...' : 'Guardar orden'"></span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
+                    </template>
+                </div>
 
-                        @if((int) $calendar->owner_id !== (int) auth()->id())
-                            <span title="Calendario compartido por {{ $calendar->owner->name ?? 'otro usuario' }}"
-                                class="text-[11px] font-medium text-slate-500 pl-4 truncate leading-tight">
-                                👤 Compartido por <strong class="font-semibold text-slate-700">{{ $calendar->owner->name ?? 'Usuario' }}</strong>
-                            </span>
+                <!-- Botones de calendario en una sola línea (ESCRITORIO) -->
+                <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                    <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
+                        class="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        <span>➕</span><span class="hidden lg:inline">Nuevo</span>
+                    </button>
+
+                    <button type="button" @click="showClearModal = true" title="Vaciar eventos de este calendario"
+                        class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                        <span>🧹</span><span class="hidden xl:inline">Vaciar</span>
+                    </button>
+
+                    @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
+                        <button type="button" @click="showDeleteCalendar = true" title="Eliminar este calendario"
+                            class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                            <span>🗑️</span><span class="hidden xl:inline">Eliminar</span>
+                        </button>
+                    @elseif((int) $calendar->owner_id !== (int) auth()->id())
+                        <button type="button" @click="showLeaveCalendar = true" title="Dejar de ver este calendario compartido"
+                            class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                            <span>🚪</span><span class="hidden xl:inline">Abandonar</span>
+                        </button>
+                    @endif
+                </div>
+
+                <!-- Menú desplegable Opciones en ESCRITORIO (solo Usuarios, Cómo funciona e Instalar) -->
+                <div class="hidden md:block relative shrink-0" x-data="{ openMenu: false }" @click.away="openMenu = false">
+                    <button type="button" @click="openMenu = !openMenu"
+                        title="Más opciones"
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 px-2.5 py-1.5 rounded-full transition whitespace-nowrap">
+                        <span>⚙️</span>
+                        <span class="hidden xl:inline">Opciones</span>
+                        <svg class="w-3 h-3 text-slate-500 transition-transform" :class="openMenu ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="openMenu" x-cloak x-transition.opacity.duration.150ms
+                         class="absolute left-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200/80 py-1.5 z-50">
+                        @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
+                            <a href="{{ route('admin.users.index') }}"
+                               class="w-full text-left px-3.5 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-50 flex items-center gap-2 transition">
+                                <span>🛡️</span><span>Gestionar usuarios</span>
+                            </a>
                         @endif
 
-                        <template x-teleport="body">
-    <div x-show="open" x-cloak
-         class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-         @click.self="open = false">
-        <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-            <!-- Cabecera -->
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-display font-bold text-slate-900 text-base">Ordenar calendarios</h3>
-                <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
-            </div>
+                        <button type="button" data-tour="help" @click="openMenu = false; showHelp = true"
+                            class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2 transition">
+                            <span>💡</span><span>Cómo funciona</span>
+                        </button>
 
-            <!-- Lista de calendarios -->
-            <div class="p-4 space-y-2 max-h-[60vh] overflow-y-auto">
-                <template x-for="(cal, index) in items" :key="cal.id">
-                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background-color: ${cal.color || '#2563EB'}`"></span>
-                            <span class="text-sm font-semibold text-slate-800 truncate" x-text="cal.name"></span>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" @click="move(index, -1)" :disabled="index === 0"
-                                    class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">
-                                ↑
-                            </button>
-                            <button type="button" @click="move(index, 1)" :disabled="index === items.length - 1"
-                                    class="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-white border border-slate-200 disabled:opacity-30 transition">
-                                ↓
-                            </button>
-                        </div>
+                        <button type="button" x-show="canInstallPwa" x-cloak @click="openMenu = false; triggerInstallPwa()"
+                            class="w-full text-left px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 flex items-center gap-2 transition">
+                            <span>📲</span><span>Instalar app</span>
+                        </button>
                     </div>
-                </template>
+                </div>
             </div>
 
-            <!-- Footer -->
-            <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button type="button" @click="open = false"
-                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900">
-                    Cancelar
+            <!-- Usuario (solo visible arriba en móvil) -->
+            <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
+                <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
+                    {{ mb_substr(auth()->user()->name, 0, 1) }}
+                </span>
+                <button type="button" @click="showLogoutModal = true"
+                        class="text-[11px] font-semibold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                    Salir
                 </button>
-                <button type="button" @click="save()" :disabled="saving"
-                        class="px-4 py-2 text-xs font-bold text-white bg-slate-900 rounded-full hover:bg-slate-800 disabled:opacity-50 transition">
-                    <span x-text="saving ? 'Guardando...' : 'Guardar orden'"></span>
+            </div>
+        </div>
+
+        <!-- DERECHA EN PC (FILA 1 ÚNICA) / FILAS 2 Y 3 EN MÓVIL -->
+        <div class="flex items-center justify-center md:justify-end gap-1.5 flex-wrap md:flex-nowrap shrink-0">
+            <!-- Acciones directas SOLO EN MÓVIL -->
+            <div class="flex md:hidden items-center justify-center gap-1.5 flex-wrap w-full">
+                <button type="button" @click="showCreateCalendar = true"
+                    class="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                    <span>➕</span><span>Nuevo</span>
+                </button>
+                <button type="button" @click="showClearModal = true"
+                    class="text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                    <span>🧹</span>
+                </button>
+                @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
+                    <button type="button" @click="showDeleteCalendar = true"
+                        class="text-xs font-semibold bg-red-50 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                        <span>🗑️</span><span>Eliminar</span>
+                    </button>
+                @elseif((int) $calendar->owner_id !== (int) auth()->id())
+                    <button type="button" @click="showLeaveCalendar = true"
+                        class="text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                        <span>🚪</span>
+                    </button>
+                @endif
+                @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
+                    <a href="{{ route('admin.users.index') }}"
+                       class="text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full flex items-center whitespace-nowrap">🛡️</a>
+                @endif
+                <button type="button" @click="showHelp = true"
+                    class="text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full flex items-center whitespace-nowrap">💡</button>
+            </div>
+
+            <!-- Compartir (visible siempre) -->
+            <button type="button" data-tour="share" @click="showInvite = true" title="Compartir calendario ({{ $calendar->invite_code }})"
+                class="shrink-0 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
+                <span>👥</span>
+                <span class="hidden sm:inline">Compartir</span>
+                <span class="hidden 2xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
+            </button>
+
+            <!-- Google Calendar -->
+            @if($googleConnected)
+                <div data-tour="google" class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
+                    title="Sincronizado con Google Calendar">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-[11px] font-bold text-emerald-800 whitespace-nowrap">Google conectado</span>
+                    <button type="button" @click="showDisconnectGoogle = true"
+                            class="text-[11px] font-bold text-red-600 hover:text-white bg-white hover:bg-red-600 border border-red-200 px-2 py-0.5 rounded-full transition whitespace-nowrap">
+                        Desconectar
+                    </button>
+                </div>
+            @else
+                @if($isSharedCalendar ?? false)
+                    <button type="button" data-tour="google" @click="showGoogleSharedWarn1 = true"
+                            class="shrink-0 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span>Conectar Google</span>
+                    </button>
+                @else
+                    <a href="{{ route('calendars.google.connect', $calendar) }}" data-tour="google"
+                       class="shrink-0 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span>Conectar Google</span>
+                    </a>
+                @endif
+            @endif
+
+            <!-- Apple Calendar -->
+            <a href="{{ $webcalUrl }}" title="Suscribirse en Apple Calendar (iPhone / Mac)"
+               class="shrink-0 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>🍎</span>
+                <span class="hidden lg:inline">Apple</span>
+            </a>
+
+            <!-- Instalar (solo móvil) -->
+            <button type="button" x-show="canInstallPwa" x-cloak @click="triggerInstallPwa()"
+                class="inline-flex md:hidden items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-full border border-slate-200/80 whitespace-nowrap">
+                <span>📲</span><span>Instalar</span>
+            </button>
+
+            <!-- Usuario (escritorio) -->
+            <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
+                <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center uppercase shrink-0">
+                    {{ mb_substr(auth()->user()->name, 0, 1) }}
+                </span>
+                <span class="text-xs font-semibold text-slate-800 max-w-[90px] truncate">
+                    {{ auth()->user()->name }}
+                </span>
+                <button type="button" @click="showLogoutModal = true" title="Cerrar sesión"
+                        class="text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition whitespace-nowrap">
+                    Salir
                 </button>
             </div>
         </div>
     </div>
-</template>
-                    </div>
-                </div>
-
-               <div class="flex items-center gap-1.5 shrink-0">
-                <!-- Botón Instalar solo en escritorio (md+) -->
-                <button type="button"
-                    x-show="canInstallPwa"
-                    x-cloak
-                    @click="triggerInstallPwa()"
-                    title="Instalar SayPlan"
-                    class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span class="hidden lg:inline">Instalar</span>
-                </button>
-
-                <!-- Usuario solo visible aquí en móvil -->
-                <div class="flex md:hidden items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
-                    <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center uppercase">
-                        {{ mb_substr(auth()->user()->name, 0, 1) }}
-                    </span>
-                    <button type="button"
-                            @click="showLogoutModal = true"
-                            class="text-[11px] font-semibold text-slate-600 hover:text-red-600 bg-white px-2 py-0.5 rounded-full border border-slate-200 transition">
-                        Salir
-                    </button>
-                </div>
-            </div>
-        </div>
-            <!-- BLOQUE DE ACCIONES + ESTADO GOOGLE + USUARIO EN ESCRITORIO -->
-            <div class="flex items-center justify-center sm:justify-start lg:justify-end gap-1.5 flex-wrap xl:flex-nowrap min-w-0">
-                <button type="button" @click="showCreateCalendar = true" title="Crear nuevo calendario"
-                    class="shrink-0 justify-center text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                    <span>➕</span><span>Nuevo</span>
-                </button>
-
-                <button type="button" @click="showClearModal = true" title="Vaciar eventos de este calendario"
-                    class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                    <span>🧹</span><span class="hidden sm:inline">Vaciar</span>
-                </button>
-
-                @if($calendars->count() > 1 && (int) $calendar->owner_id === (int) auth()->id())
-                    <button type="button" @click="showDeleteCalendar = true" title="Eliminar este calendario"
-                        class="shrink-0 justify-center text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                        <span>🗑️</span><span>Eliminar</span>
-                    </button>
-                @elseif((int) $calendar->owner_id !== (int) auth()->id())
-                    <button type="button" @click="showLeaveCalendar = true" title="Dejar de ver este calendario compartido"
-                        class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                        <span>🚪</span><span>Abandonar</span>
-                    </button>
-                @endif
-
-                @if(Route::has('admin.users.index') && config('app.admin_email') && strtolower(auth()->user()->email) === strtolower(config('app.admin_email')))
-                    <a href="{{ route('admin.users.index') }}" title="Gestionar usuarios"
-                        class="shrink-0 justify-center text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                        <span>🛡️</span><span class="hidden lg:inline">Usuarios</span>
-                    </a>
-                @endif
-
-                <button type="button" @click="showHelp = true" title="Cómo funciona SayPlan"
-                    class="shrink-0 justify-center text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                    <span>💡</span><span class="hidden xl:inline">Cómo funciona</span>
-                </button>
-
-                <button type="button" @click="showInvite = true" title="Compartir calendario ({{ $calendar->invite_code }})"
-                    class="shrink-0 justify-center text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-2.5 py-1.5 rounded-full transition flex items-center gap-1 whitespace-nowrap">
-                    <span>👥</span><span class="hidden sm:inline">Compartir</span>
-                    <span class="hidden 2xl:inline font-mono text-[11px] bg-white px-1.5 py-0.5 rounded text-blue-800">{{ $calendar->invite_code }}</span>
-                </button>
-
-                <!-- ESTADO Y BOTÓN CONECTAR / DESCONECTAR GOOGLE CALENDAR -->
-                @if($googleConnected)
-                    <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-1 rounded-full shrink-0"
-                        title="Sincronizado con Google Calendar">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-[11px] font-bold text-emerald-800 whitespace-nowrap">Google conectado</span>
-                        <button type="button"
-                                @click="showDisconnectGoogle = true"
-                                class="text-[11px] font-bold text-red-600 hover:text-white bg-white hover:bg-red-600 border border-red-200 px-2 py-0.5 rounded-full transition whitespace-nowrap">
-                            Desconectar
-                        </button>
-                    </div>
-                @else
-                    @if($isSharedCalendar ?? false)
-                        <button type="button"
-                                @click="showGoogleSharedWarn1 = true"
-                                title="Conectar este calendario compartido con Google Calendar"
-                                class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
-                            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
-                            <span>Conectar Google</span>
-                        </button>
-                    @else
-                        <a href="{{ route('calendars.google.connect', $calendar) }}"
-                        title="Conectar este calendario con Google Calendar"
-                        class="shrink-0 justify-center text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full shadow-xs transition flex items-center gap-1.5 whitespace-nowrap">
-                            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
-                            <span>Conectar Google</span>
-                        </a>
-                    @endif
-                @endif
-
-                <!-- BOTÓN INSTALAR (solo visible en móvil aquí) -->
-                <button type="button"
-                    x-show="canInstallPwa"
-                    x-cloak
-                    @click="triggerInstallPwa()"
-                    title="Instalar SayPlan"
-                    class="inline-flex md:hidden items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-full border border-slate-200/80 transition shrink-0">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Instalar</span>
-                </button>
-
-                <!-- Usuario visible en escritorio en la misma línea -->
-                <div class="hidden md:flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-2 pr-1.5 py-1 rounded-full shrink-0">
-                    <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center uppercase shrink-0">
-                        {{ mb_substr(auth()->user()->name, 0, 1) }}
-                    </span>
-                    <span class="text-xs font-semibold text-slate-800 max-w-[90px] truncate">
-                        {{ auth()->user()->name }}
-                    </span>
-                    <button type="button"
-                            @click="showLogoutModal = true"
-                            title="Cerrar sesión"
-                            class="text-[11px] font-semibold text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full border border-slate-200 transition whitespace-nowrap">
-                        Salir
-                    </button>
-                </div>
-            </div>
-       </div>
-    </header>
+</header>
    <!-- MODAL CONFIRMAR CERRAR SESIÓN -->
     <div x-show="showLogoutModal" x-cloak x-transition.opacity
          class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -700,6 +728,7 @@
 
                 <!-- Micrófono Principal (Centro, ligeramente elevado) -->
                 <button type="button"
+                    data-tour="mic"
                     @pointerdown.prevent="isPressing = true; onMicPressStart($event)"
                     @pointerup.prevent="isPressing = false; onMicPressEnd()"
                     @pointercancel="isPressing = false"
@@ -748,6 +777,24 @@
                             class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
                                 📅 Ver en Google Calendar
                             </a>
+
+                            <button type="button"
+                            x-show="activeEntry.type === 'event' && activeEntry.starts_at"
+                            @click="downloadIcs(activeEntry)"
+                            title="Añadir a mi calendario (.ics)"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition">
+                                <span>📲</span>
+                                <span>Descargar .ics</span>
+                            </button>
+
+                            <button type="button"
+                            @click="shareEntry(activeEntry)"
+                            title="Compartir"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 px-3 py-1.5 rounded-lg transition">
+                                <span>🔗</span>
+                                <span>Compartir</span>
+                            </button>
+
                             <a x-show="activeEntry.location"
                             :href="googleMapsUrl(activeEntry.location)"
                             target="_blank"
@@ -952,7 +999,7 @@
     </div>
 
    <!-- MODAL DE INSTRUCCIONES Y GUÍA DE USO -->
-    <div x-show="showHelp" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showHelp = false">
+   <div x-show="showHelp" x-cloak x-transition.opacity class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="showHelp = false">
         <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="font-display font-bold text-lg text-slate-900">💡 Guía rápida de SayPlan</h3>
@@ -1008,10 +1055,16 @@
                 </div>
             </div>
 
-            <button type="button" @click="showHelp = false"
-                class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
-                ¡Entendido!
-            </button>
+            <div class="flex items-center gap-2 pt-1">
+                <button type="button" @click="showHelp = false; window.startSayPlanTour && window.startSayPlanTour()"
+                    class="flex-1 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-semibold text-sm rounded-xl transition flex items-center justify-center gap-1.5">
+                    <span>🎯</span><span>Repetir tour</span>
+                </button>
+                <button type="button" @click="showHelp = false"
+                    class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
+                    ¡Entendido!
+                </button>
+            </div>
         </div>
     </div>
    <!-- MODAL CREAR EVENTO / NOTA / LISTA MANUALMENTE -->
@@ -2369,6 +2422,170 @@
                         this.savingEdit = false;
                     }
                 },
+                async shareEntry(entry) {
+                    if (!entry) return;
+
+                    const lines = [];
+                    const isEvent = entry.type === 'event';
+                    const icon = isEvent ? '📅' : (entry.type === 'list' ? '🛒' : '📝');
+
+                    lines.push(`${icon} ${entry.title}`);
+
+                    // Fecha y hora (solo para eventos)
+                    if (isEvent && entry.starts_at) {
+                        const start = new Date(entry.starts_at);
+                        const dateStr = start.toLocaleDateString('es-ES', {
+                            weekday: 'long',
+                            day: 'numeric',
+                            month: 'long',
+                        });
+
+                        if (entry.is_all_day) {
+                            lines.push(`🕒 ${dateStr} (Todo el día)`);
+                        } else {
+                            const timeStr = start.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                            let range = timeStr;
+                            if (entry.ends_at) {
+                                const end = new Date(entry.ends_at);
+                                range += ` – ${end.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+                            }
+                            lines.push(`🕒 ${dateStr} · ${range}`);
+                        }
+                    }
+
+                    // Ubicación
+                    if (entry.location) {
+                        lines.push(`📍 ${entry.location}`);
+                    }
+
+                    // Notas o contenido
+                    if (entry.content) {
+                        lines.push(`📝 ${entry.content}`);
+                    }
+
+                    // Si es una lista con items
+                    if (entry.type === 'list' && Array.isArray(entry.items) && entry.items.length) {
+                        lines.push('');
+                        entry.items.forEach(item => {
+                            const mark = item.done ? '✅' : '⬜';
+                            lines.push(`${mark} ${item.text ?? item.title ?? item}`);
+                        });
+                    }
+
+                    lines.push('');
+                    lines.push('— Enviado con SayPlan');
+
+                    const shareText = lines.join('\n');
+
+                    // 1. En móvil / navegadores compatibles: abre el menú nativo (WhatsApp, Mail, Telegram...)
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({
+                                title: entry.title,
+                                text: shareText,
+                            });
+                            return;
+                        } catch (err) {
+                            // Si el usuario cancela el menú de compartir, no hacemos nada
+                            if (err.name === 'AbortError') return;
+                        }
+                    }
+
+                    // 2. Fallback en PC o si navigator.share no está disponible: copiar al portapapeles
+                    try {
+                        await navigator.clipboard.writeText(shareText);
+                        alert('Evento copiado al portapapeles. ¡Ya puedes pegarlo donde quieras!');
+                    } catch {
+                        // Fallback antiguo por si el navegador bloquea clipboard
+                        prompt('Copia el texto para compartir:', shareText);
+                    }
+                },
+                downloadIcs(entry) {
+                    if (!entry || entry.type !== 'event' || !entry.starts_at) return;
+
+                    const escapeIcs = (text = '') => String(text)
+                        .replace(/\\/g, '\\\\')
+                        .replace(/\n/g, '\\n')
+                        .replace(/,/g, '\\,')
+                        .replace(/;/g, '\\;');
+
+                    const pad = n => String(n).padStart(2, '0');
+
+                    const formatUtc = (date) => {
+                        return date.getUTCFullYear()
+                            + pad(date.getUTCMonth() + 1)
+                            + pad(date.getUTCDate())
+                            + 'T'
+                            + pad(date.getUTCHours())
+                            + pad(date.getUTCMinutes())
+                            + pad(date.getUTCSeconds())
+                            + 'Z';
+                    };
+
+                    const formatAllDay = (date) => {
+                        return date.getFullYear()
+                            + pad(date.getMonth() + 1)
+                            + pad(date.getDate());
+                    };
+
+                    const start = new Date(entry.starts_at);
+                    let dtStartLine = '';
+                    let dtEndLine = '';
+
+                    if (entry.is_all_day) {
+                        const end = entry.ends_at
+                            ? new Date(entry.ends_at)
+                            : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+                        dtStartLine = `DTSTART;VALUE=DATE:${formatAllDay(start)}`;
+                        dtEndLine = `DTEND;VALUE=DATE:${formatAllDay(end)}`;
+                    } else {
+                        const end = entry.ends_at
+                            ? new Date(entry.ends_at)
+                            : new Date(start.getTime() + 60 * 60 * 1000); // +1 hora por defecto
+                        dtStartLine = `DTSTART:${formatUtc(start)}`;
+                        dtEndLine = `DTEND:${formatUtc(end)}`;
+                    }
+
+                    const lines = [
+                        'BEGIN:VCALENDAR',
+                        'VERSION:2.0',
+                        'PRODID:-//SayPlan//ES',
+                        'CALSCALE:GREGORIAN',
+                        'METHOD:PUBLISH',
+                        'BEGIN:VEVENT',
+                        `UID:sayplan-${entry.id}@sayplan.app`,
+                        `DTSTAMP:${formatUtc(new Date())}`,
+                        dtStartLine,
+                        dtEndLine,
+                        `SUMMARY:${escapeIcs(entry.title)}`,
+                    ];
+
+                    if (entry.location) {
+                        lines.push(`LOCATION:${escapeIcs(entry.location)}`);
+                    }
+
+                    if (entry.content) {
+                        lines.push(`DESCRIPTION:${escapeIcs(entry.content)}`);
+                    }
+
+                    lines.push('END:VEVENT', 'END:VCALENDAR');
+
+                    const icsContent = lines.join('\r\n');
+                    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const safeName = (entry.title || 'evento')
+                        .toLowerCase()
+                        .replace(/[^a-z0-9áéíóúüñ]+/gi, '-')
+                        .replace(/^-|-$/g, '');
+                    a.download = `${safeName || 'evento'}.ics`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                },
 
                 openManual(defaultType = 'event') {
                     const pad = n => String(n).padStart(2, '0');
@@ -2498,6 +2715,81 @@
             }
         };
     }
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    window.startSayPlanTour = function () {
+        const driver = window.driver.js.driver;
+
+        const steps = [
+            {
+                element: '[data-tour="mic"]',
+                popover: {
+                    title: '1. Habla con SayPlan',
+                    description: 'Pulsa una vez para dictar en manos libres o mantén pulsado para frases largas. Prueba a decir: "Dentista el martes a las 10".',
+                    side: 'top',
+                    align: 'center',
+                }
+            },
+            {
+                element: '[data-tour="calendar-switcher"]',
+                popover: {
+                    title: '2. Tus calendarios',
+                    description: 'Cambia entre tus calendarios personales o compartidos y ordénalos con el botón ⇅.',
+                    side: 'bottom',
+                    align: 'start',
+                }
+            },
+            {
+                element: '[data-tour="share"]',
+                popover: {
+                    title: '3. Comparte en equipo o familia',
+                    description: 'Usa tu código para invitar a otras personas y compartir eventos y listas.',
+                    side: 'bottom',
+                    align: 'center',
+                }
+            },
+            {
+                element: '[data-tour="google"]',
+                popover: {
+                    title: '4. Google Calendar',
+                    description: 'Conecta tu cuenta para que todo se sincronice en tiempo real.',
+                    side: 'bottom',
+                    align: 'center',
+                }
+            },
+            {
+                element: '[data-tour="help"]',
+                popover: {
+                    title: '5. Guía y tour',
+                    description: 'Aquí puedes ver todos los comandos de voz o repetir este tour cuando quieras.',
+                    side: 'bottom',
+                    align: 'center',
+                }
+            }
+        ].filter(step => document.querySelector(step.element)); // Ignora los que no existan en pantalla
+
+        const tour = driver({
+            showProgress: true,
+            allowClose: true,
+            nextBtnText: 'Siguiente →',
+            prevBtnText: '← Atrás',
+            doneBtnText: '¡Empezar!',
+            progressText: '@{{current}} de @{{total}}',
+            steps,
+            onDestroyed: () => {
+                localStorage.setItem('sayplan_tour_done_v1', '1');
+            }
+        });
+
+        tour.drive();
+    };
+
+    // Lanzar automáticamente solo la primera vez
+    if (!localStorage.getItem('sayplan_tour_done_v1')) {
+        setTimeout(() => window.startSayPlanTour(), 600);
+    }
+});
 </script>
 </body>
 </html>

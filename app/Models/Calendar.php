@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 class Calendar extends Model
 {
-    protected $fillable = ['owner_id', 'name', 'color', 'invite_code', 'ical_token'];
+    protected $fillable = ['owner_id', 'name', 'color', 'invite_code', 'ical_token', 'ics_token'];
 
     protected static function booted(): void
     {
@@ -32,5 +32,14 @@ class Calendar extends Model
     public function entries()
     {
         return $this->hasMany(Entry::class);
+    }
+    public function ensureIcsToken(): string
+    {
+        if (!$this->ics_token) {
+            $this->ics_token = \Illuminate\Support\Str::random(40);
+            $this->save();
+        }
+
+        return $this->ics_token;
     }
 }

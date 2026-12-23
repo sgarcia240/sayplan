@@ -1,3 +1,73 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Contenedor del tour */
+.driver-popover {
+    border-radius: 20px !important;
+    padding: 18px !important;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.35) !important;
+    max-width: 340px !important;
+    font-family: inherit !important;
+}
+
+.driver-popover-title {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+
+.driver-popover-description {
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+    color: #475569 !important;
+    margin-top: 6px !important;
+}
+
+/* Footer y botones más grandes y atractivos */
+.driver-popover-footer {
+    margin-top: 16px !important;
+    gap: 8px !important;
+    align-items: center !important;
+}
+
+.driver-popover-progress-text {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #94a3b8 !important;
+}
+
+.driver-popover-next-btn,
+.driver-popover-prev-btn {
+    border-radius: 12px !important;
+    padding: 9px 14px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-shadow: none !important;
+    border: none !important;
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease !important;
+}
+
+/* Botón Siguiente / ¡Empezar! (azul SayPlan) */
+.driver-popover-next-btn {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.driver-popover-next-btn:hover {
+    background-color: #1d4ed8 !important;
+    transform: translateY(-1px);
+}
+
+/* Botón Atrás (gris suave) */
+.driver-popover-prev-btn {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+.driver-popover-prev-btn:hover {
+    background-color: #e2e8f0 !important;
+}
