@@ -1,3 +1,12 @@
+# Etapa 1: Compilar los assets de Vite (CSS/JS)
+FROM node:20-alpine AS frontend
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Etapa 2: Tu imagen PHP actual
 FROM php:8.3-cli
 
 # Instalar dependencias del sistema y extensiones de PHP para PostgreSQL (Supabase) y MediaLibrary
@@ -15,6 +24,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 COPY . .
+
+# Copiar los assets ya compilados (incluye public/build/manifest.json)
+COPY --from=frontend /app/public/build ./public/build
 
 # Instalar dependencias de PHP sin paquetes de desarrollo
 RUN composer install --no-dev --optimize-autoloader --no-interaction
